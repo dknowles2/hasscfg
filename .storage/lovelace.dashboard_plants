@@ -48,7 +48,7 @@
                       "color": "#fbb315"
                     },
                     {
-                      "from": 40,
+                      "from": 30,
                       "color": "#0aac23"
                     },
                     {
@@ -134,7 +134,7 @@
                       "color": "#fbb315"
                     },
                     {
-                      "from": 30,
+                      "from": 20,
                       "color": "#0aac23"
                     },
                     {
@@ -220,11 +220,11 @@
                       "color": "#fbb315"
                     },
                     {
-                      "from": 50,
+                      "from": 35,
                       "color": "#0aac23"
                     },
                     {
-                      "from": 70,
+                      "from": 65,
                       "color": "#1757ac"
                     }
                   ],

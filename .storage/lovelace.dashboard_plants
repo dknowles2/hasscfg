@@ -1,0 +1,338 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_plants",
+  "data": {
+    "config": {
+      "title": "Plants",
+      "views": [
+        {
+          "type": "sections",
+          "title": "Plants",
+          "path": "plants",
+          "icon": "mdi:sprout",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Spotted Begonia",
+                  "heading_style": "title",
+                  "icon": "mdi:sprout",
+                  "badges": [
+                    {
+                      "type": "entity",
+                      "entity": "sensor.begonia_battery",
+                      "show_icon": true,
+                      "show_state": true
+                    },
+                    {
+                      "type": "entity",
+                      "entity": "sensor.begonia_temperature",
+                      "show_icon": true,
+                      "show_state": true
+                    }
+                  ]
+                },
+                {
+                  "type": "gauge",
+                  "entity": "sensor.begonia_soil_moisture",
+                  "name": "Dining Room · soil moisture",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true,
+                  "segments": [
+                    {
+                      "from": 0,
+                      "color": "#dc3c3d"
+                    },
+                    {
+                      "from": 35,
+                      "color": "#fbb315"
+                    },
+                    {
+                      "from": 50,
+                      "color": "#0aac23"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.spotted_begonia_needs_water",
+                  "name": "Text Sarah below 35%",
+                  "icon": "mdi:cellphone-message",
+                  "vertical": false,
+                  "features_position": "inline",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Money Tree",
+                  "heading_style": "title",
+                  "icon": "mdi:sprout",
+                  "badges": [
+                    {
+                      "type": "entity",
+                      "entity": "sensor.money_tree_battery",
+                      "show_icon": true,
+                      "show_state": true
+                    },
+                    {
+                      "type": "entity",
+                      "entity": "sensor.money_tree_temperature",
+                      "show_icon": true,
+                      "show_state": true
+                    }
+                  ]
+                },
+                {
+                  "type": "gauge",
+                  "entity": "sensor.money_tree_soil_moisture",
+                  "name": "Foyer · soil moisture",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true,
+                  "segments": [
+                    {
+                      "from": 0,
+                      "color": "#dc3c3d"
+                    },
+                    {
+                      "from": 20,
+                      "color": "#fbb315"
+                    },
+                    {
+                      "from": 35,
+                      "color": "#0aac23"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.money_tree_needs_water",
+                  "name": "Text Sarah below 20%",
+                  "icon": "mdi:cellphone-message",
+                  "vertical": false,
+                  "features_position": "inline",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Peace Lily",
+                  "heading_style": "title",
+                  "icon": "mdi:sprout",
+                  "badges": [
+                    {
+                      "type": "entity",
+                      "entity": "sensor.peace_lilly_battery",
+                      "show_icon": true,
+                      "show_state": true
+                    },
+                    {
+                      "type": "entity",
+                      "entity": "sensor.peace_lilly_temperature",
+                      "show_icon": true,
+                      "show_state": true
+                    }
+                  ]
+                },
+                {
+                  "type": "gauge",
+                  "entity": "sensor.peace_lilly_soil_moisture",
+                  "name": "Kitchen · soil moisture",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true,
+                  "segments": [
+                    {
+                      "from": 0,
+                      "color": "#dc3c3d"
+                    },
+                    {
+                      "from": 40,
+                      "color": "#fbb315"
+                    },
+                    {
+                      "from": 55,
+                      "color": "#0aac23"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 4
+                  }
+                },
+                {
+                  "type": "markdown",
+                  "content": "No watering alert yet. The gauge turns red below 40%.",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 3,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Soil moisture, last 7 days",
+                  "heading_style": "title",
+                  "icon": "mdi:chart-line"
+                },
+                {
+                  "type": "custom:apexcharts-card",
+                  "graph_span": "7d",
+                  "header": {
+                    "show": false
+                  },
+                  "update_interval": "5min",
+                  "yaxis": [
+                    {
+                      "min": 0,
+                      "max": 100,
+                      "decimals": 0,
+                      "apex_config": {
+                        "tickAmount": 5
+                      }
+                    }
+                  ],
+                  "series": [
+                    {
+                      "entity": "sensor.begonia_soil_moisture",
+                      "name": "Spotted Begonia",
+                      "color": "#257de0",
+                      "stroke_width": 2,
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "30min"
+                      }
+                    },
+                    {
+                      "entity": "sensor.money_tree_soil_moisture",
+                      "name": "Money Tree",
+                      "color": "#f47230",
+                      "stroke_width": 2,
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "30min"
+                      }
+                    },
+                    {
+                      "entity": "sensor.peace_lilly_soil_moisture",
+                      "name": "Peace Lily",
+                      "color": "#00b894",
+                      "stroke_width": 2,
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "30min"
+                      }
+                    }
+                  ],
+                  "apex_config": {
+                    "chart": {
+                      "height": 300
+                    },
+                    "legend": {
+                      "show": true,
+                      "position": "top",
+                      "horizontalAlign": "left"
+                    },
+                    "grid": {
+                      "strokeDashArray": 3,
+                      "borderColor": "#80808033"
+                    },
+                    "tooltip": {
+                      "shared": true,
+                      "x": {
+                        "format": "ddd MMM d, h:mm TT"
+                      }
+                    },
+                    "annotations": {
+                      "yaxis": [
+                        {
+                          "y": 35,
+                          "borderColor": "#257de0",
+                          "strokeDashArray": 4,
+                          "label": {
+                            "text": "Spotted Begonia alert 35%",
+                            "position": "left",
+                            "textAnchor": "start",
+                            "borderWidth": 0,
+                            "style": {
+                              "background": "transparent",
+                              "color": "var(--secondary-text-color)",
+                              "fontSize": "11px"
+                            }
+                          }
+                        },
+                        {
+                          "y": 20,
+                          "borderColor": "#f47230",
+                          "strokeDashArray": 4,
+                          "label": {
+                            "text": "Money Tree alert 20%",
+                            "position": "left",
+                            "textAnchor": "start",
+                            "borderWidth": 0,
+                            "style": {
+                              "background": "transparent",
+                              "color": "var(--secondary-text-color)",
+                              "fontSize": "11px"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 6
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

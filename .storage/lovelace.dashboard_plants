@@ -223,8 +223,17 @@
                   }
                 },
                 {
-                  "type": "markdown",
-                  "content": "No text alert for this plant yet. The threshold only colors the bar.",
+                  "type": "tile",
+                  "entity": "automation.peace_lily_needs_water",
+                  "name": "Text Sarah when it's dry",
+                  "icon": "mdi:cellphone-message",
+                  "vertical": false,
+                  "features_position": "inline",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
                   "grid_options": {
                     "columns": 12,
                     "rows": 1

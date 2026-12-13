@@ -1286,3 +1286,24 @@
       data:
         notification_icon: mdi:sprout
   mode: single
+- id: '1797182815'
+  alias: Peace Lily needs water
+  description: Notify Sarah when the Peace Lily soil moisture drops below its threshold
+    helper (editable on the Plants dashboard).
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.peace_lilly_soil_moisture
+    below: input_number.peace_lily_moisture_threshold
+    for:
+      minutes: 10
+  conditions: []
+  actions:
+  - action: notify.mobile_app_sarah_s_iphone
+    metadata: {}
+    data:
+      title: Peace Lily is thirsty
+      message: Soil moisture is down to {{ states("sensor.peace_lilly_soil_moisture")
+        | float(0) | round(0) | int }}%. Time to water it.
+      data:
+        notification_icon: mdi:flower-tulip
+  mode: single

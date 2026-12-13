@@ -1264,7 +1264,11 @@
     below: input_number.spotted_begonia_moisture_threshold
     for:
       minutes: 10
-  conditions: []
+  conditions:
+  - condition: template
+    alias: At most one alert a day
+    value_template: '{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered
+      > timedelta(hours=24) }}'
   actions:
   - action: notify.mobile_app_sarah_s_iphone
     metadata: {}
@@ -1287,7 +1291,11 @@
     below: input_number.money_tree_moisture_threshold
     for:
       minutes: 10
-  conditions: []
+  conditions:
+  - condition: template
+    alias: At most one alert a day
+    value_template: '{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered
+      > timedelta(hours=24) }}'
   actions:
   - action: notify.mobile_app_sarah_s_iphone
     metadata: {}
@@ -1310,7 +1318,11 @@
     below: input_number.peace_lily_moisture_threshold
     for:
       minutes: 10
-  conditions: []
+  conditions:
+  - condition: template
+    alias: At most one alert a day
+    value_template: '{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered
+      > timedelta(hours=24) }}'
   actions:
   - action: notify.mobile_app_sarah_s_iphone
     metadata: {}

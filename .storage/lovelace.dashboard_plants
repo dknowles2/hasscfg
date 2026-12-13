@@ -37,18 +37,28 @@
                   ]
                 },
                 {
-                  "type": "custom:entity-progress-card-template",
+                  "type": "gauge",
                   "entity": "sensor.begonia_soil_moisture",
-                  "icon": "mdi:water-percent",
-                  "name": "{{ state_attr('sensor.begonia_soil_moisture', 'friendly_name') }}",
-                  "secondary": "{{ states('sensor.begonia_soil_moisture') | float(0) | round(0) | int }}% · {% set v = states('sensor.begonia_soil_moisture') | float(-1) %}{% set t = states('input_number.spotted_begonia_moisture_threshold') | float(0) %}{% if v < 0 %}Unavailable{% elif v < t %}Needs water{% elif v < t + 15 %}Getting dry{% else %}OK{% endif %}",
-                  "percent": "{{ states('sensor.begonia_soil_moisture') | float(0) }}",
-                  "color": "{% set v = states('sensor.begonia_soil_moisture') | float(-1) %}{% set t = states('input_number.spotted_begonia_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
-                  "bar_color": "{% set v = states('sensor.begonia_soil_moisture') | float(-1) %}{% set t = states('input_number.spotted_begonia_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
-                  "bar_size": "large",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true,
+                  "segments": [
+                    {
+                      "from": 0,
+                      "color": "#fbb315"
+                    },
+                    {
+                      "from": 40,
+                      "color": "#0aac23"
+                    },
+                    {
+                      "from": 60,
+                      "color": "#1757ac"
+                    }
+                  ],
                   "grid_options": {
                     "columns": 12,
-                    "rows": "auto"
+                    "rows": 4
                   }
                 },
                 {
@@ -113,18 +123,28 @@
                   ]
                 },
                 {
-                  "type": "custom:entity-progress-card-template",
+                  "type": "gauge",
                   "entity": "sensor.money_tree_soil_moisture",
-                  "icon": "mdi:water-percent",
-                  "name": "{{ state_attr('sensor.money_tree_soil_moisture', 'friendly_name') }}",
-                  "secondary": "{{ states('sensor.money_tree_soil_moisture') | float(0) | round(0) | int }}% · {% set v = states('sensor.money_tree_soil_moisture') | float(-1) %}{% set t = states('input_number.money_tree_moisture_threshold') | float(0) %}{% if v < 0 %}Unavailable{% elif v < t %}Needs water{% elif v < t + 15 %}Getting dry{% else %}OK{% endif %}",
-                  "percent": "{{ states('sensor.money_tree_soil_moisture') | float(0) }}",
-                  "color": "{% set v = states('sensor.money_tree_soil_moisture') | float(-1) %}{% set t = states('input_number.money_tree_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
-                  "bar_color": "{% set v = states('sensor.money_tree_soil_moisture') | float(-1) %}{% set t = states('input_number.money_tree_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
-                  "bar_size": "large",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true,
+                  "segments": [
+                    {
+                      "from": 0,
+                      "color": "#fbb315"
+                    },
+                    {
+                      "from": 30,
+                      "color": "#0aac23"
+                    },
+                    {
+                      "from": 50,
+                      "color": "#1757ac"
+                    }
+                  ],
                   "grid_options": {
                     "columns": 12,
-                    "rows": "auto"
+                    "rows": 4
                   }
                 },
                 {
@@ -189,18 +209,28 @@
                   ]
                 },
                 {
-                  "type": "custom:entity-progress-card-template",
+                  "type": "gauge",
                   "entity": "sensor.peace_lilly_soil_moisture",
-                  "icon": "mdi:water-percent",
-                  "name": "{{ state_attr('sensor.peace_lilly_soil_moisture', 'friendly_name') }}",
-                  "secondary": "{{ states('sensor.peace_lilly_soil_moisture') | float(0) | round(0) | int }}% · {% set v = states('sensor.peace_lilly_soil_moisture') | float(-1) %}{% set t = states('input_number.peace_lily_moisture_threshold') | float(0) %}{% if v < 0 %}Unavailable{% elif v < t %}Needs water{% elif v < t + 15 %}Getting dry{% else %}OK{% endif %}",
-                  "percent": "{{ states('sensor.peace_lilly_soil_moisture') | float(0) }}",
-                  "color": "{% set v = states('sensor.peace_lilly_soil_moisture') | float(-1) %}{% set t = states('input_number.peace_lily_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
-                  "bar_color": "{% set v = states('sensor.peace_lilly_soil_moisture') | float(-1) %}{% set t = states('input_number.peace_lily_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
-                  "bar_size": "large",
+                  "min": 0,
+                  "max": 100,
+                  "needle": true,
+                  "segments": [
+                    {
+                      "from": 0,
+                      "color": "#fbb315"
+                    },
+                    {
+                      "from": 50,
+                      "color": "#0aac23"
+                    },
+                    {
+                      "from": 70,
+                      "color": "#1757ac"
+                    }
+                  ],
                   "grid_options": {
                     "columns": 12,
-                    "rows": "auto"
+                    "rows": 4
                   }
                 },
                 {

@@ -1246,11 +1246,12 @@
   mode: single
 - id: '1797181942'
   alias: Spotted Begonia needs water
-  description: Notify Sarah when the Spotted Begonia soil moisture drops below 35%.
+  description: Notify Sarah when the Spotted Begonia soil moisture drops below its
+    threshold helper (editable on the Plants dashboard).
   triggers:
   - trigger: numeric_state
     entity_id: sensor.begonia_soil_moisture
-    below: 35
+    below: input_number.spotted_begonia_moisture_threshold
     for:
       minutes: 10
   conditions: []
@@ -1266,11 +1267,12 @@
   mode: single
 - id: '1797182062'
   alias: Money Tree needs water
-  description: Notify Sarah when the Money Tree soil moisture drops below 20%.
+  description: Notify Sarah when the Money Tree soil moisture drops below its threshold
+    helper (editable on the Plants dashboard).
   triggers:
   - trigger: numeric_state
     entity_id: sensor.money_tree_soil_moisture
-    below: 20
+    below: input_number.money_tree_moisture_threshold
     for:
       minutes: 10
   conditions: []

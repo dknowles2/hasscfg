@@ -23,6 +23,36 @@
         "mode": "box",
         "unit_of_measurement": "lx",
         "step": 1.0
+      },
+      {
+        "id": "spotted_begonia_moisture_threshold",
+        "name": "Spotted Begonia moisture threshold",
+        "min": 0.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "box",
+        "unit_of_measurement": "%",
+        "icon": "mdi:water-percent-alert"
+      },
+      {
+        "id": "money_tree_moisture_threshold",
+        "name": "Money Tree moisture threshold",
+        "min": 0.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "box",
+        "unit_of_measurement": "%",
+        "icon": "mdi:water-percent-alert"
+      },
+      {
+        "id": "peace_lily_moisture_threshold",
+        "name": "Peace Lily moisture threshold",
+        "min": 0.0,
+        "max": 100.0,
+        "step": 1.0,
+        "mode": "box",
+        "unit_of_measurement": "%",
+        "icon": "mdi:water-percent-alert"
       }
     ]
   }

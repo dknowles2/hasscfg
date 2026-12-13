@@ -37,34 +37,43 @@
                   ]
                 },
                 {
-                  "type": "gauge",
+                  "type": "custom:entity-progress-card-template",
                   "entity": "sensor.begonia_soil_moisture",
-                  "min": 0,
-                  "max": 100,
-                  "needle": true,
-                  "segments": [
+                  "icon": "mdi:water-percent",
+                  "name": "{{ state_attr('sensor.begonia_soil_moisture', 'friendly_name') }}",
+                  "secondary": "{{ states('sensor.begonia_soil_moisture') | float(0) | round(0) | int }}% · {% set v = states('sensor.begonia_soil_moisture') | float(-1) %}{% set t = states('input_number.spotted_begonia_moisture_threshold') | float(0) %}{% if v < 0 %}Unavailable{% elif v < t %}Needs water{% elif v < t + 15 %}Getting dry{% else %}OK{% endif %}",
+                  "percent": "{{ states('sensor.begonia_soil_moisture') | float(0) }}",
+                  "color": "{% set v = states('sensor.begonia_soil_moisture') | float(-1) %}{% set t = states('input_number.spotted_begonia_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
+                  "bar_color": "{% set v = states('sensor.begonia_soil_moisture') | float(-1) %}{% set t = states('input_number.spotted_begonia_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
+                  "bar_size": "large",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.spotted_begonia_moisture_threshold",
+                  "name": "Alert below",
+                  "hide_state": true,
+                  "icon": "mdi:water-percent-alert",
+                  "vertical": false,
+                  "features_position": "inline",
+                  "features": [
                     {
-                      "from": 0,
-                      "color": "#dc3c3d"
-                    },
-                    {
-                      "from": 35,
-                      "color": "#fbb315"
-                    },
-                    {
-                      "from": 50,
-                      "color": "#0aac23"
+                      "type": "numeric-input",
+                      "style": "buttons"
                     }
                   ],
                   "grid_options": {
                     "columns": 12,
-                    "rows": 4
+                    "rows": 1
                   }
                 },
                 {
                   "type": "tile",
                   "entity": "automation.spotted_begonia_needs_water",
-                  "name": "Text Sarah below 35%",
+                  "name": "Text Sarah when it's dry",
                   "icon": "mdi:cellphone-message",
                   "vertical": false,
                   "features_position": "inline",
@@ -104,34 +113,43 @@
                   ]
                 },
                 {
-                  "type": "gauge",
+                  "type": "custom:entity-progress-card-template",
                   "entity": "sensor.money_tree_soil_moisture",
-                  "min": 0,
-                  "max": 100,
-                  "needle": true,
-                  "segments": [
+                  "icon": "mdi:water-percent",
+                  "name": "{{ state_attr('sensor.money_tree_soil_moisture', 'friendly_name') }}",
+                  "secondary": "{{ states('sensor.money_tree_soil_moisture') | float(0) | round(0) | int }}% · {% set v = states('sensor.money_tree_soil_moisture') | float(-1) %}{% set t = states('input_number.money_tree_moisture_threshold') | float(0) %}{% if v < 0 %}Unavailable{% elif v < t %}Needs water{% elif v < t + 15 %}Getting dry{% else %}OK{% endif %}",
+                  "percent": "{{ states('sensor.money_tree_soil_moisture') | float(0) }}",
+                  "color": "{% set v = states('sensor.money_tree_soil_moisture') | float(-1) %}{% set t = states('input_number.money_tree_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
+                  "bar_color": "{% set v = states('sensor.money_tree_soil_moisture') | float(-1) %}{% set t = states('input_number.money_tree_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
+                  "bar_size": "large",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.money_tree_moisture_threshold",
+                  "name": "Alert below",
+                  "hide_state": true,
+                  "icon": "mdi:water-percent-alert",
+                  "vertical": false,
+                  "features_position": "inline",
+                  "features": [
                     {
-                      "from": 0,
-                      "color": "#dc3c3d"
-                    },
-                    {
-                      "from": 20,
-                      "color": "#fbb315"
-                    },
-                    {
-                      "from": 35,
-                      "color": "#0aac23"
+                      "type": "numeric-input",
+                      "style": "buttons"
                     }
                   ],
                   "grid_options": {
                     "columns": 12,
-                    "rows": 4
+                    "rows": 1
                   }
                 },
                 {
                   "type": "tile",
                   "entity": "automation.money_tree_needs_water",
-                  "name": "Text Sarah below 20%",
+                  "name": "Text Sarah when it's dry",
                   "icon": "mdi:cellphone-message",
                   "vertical": false,
                   "features_position": "inline",
@@ -171,33 +189,42 @@
                   ]
                 },
                 {
-                  "type": "gauge",
+                  "type": "custom:entity-progress-card-template",
                   "entity": "sensor.peace_lilly_soil_moisture",
-                  "min": 0,
-                  "max": 100,
-                  "needle": true,
-                  "segments": [
+                  "icon": "mdi:water-percent",
+                  "name": "{{ state_attr('sensor.peace_lilly_soil_moisture', 'friendly_name') }}",
+                  "secondary": "{{ states('sensor.peace_lilly_soil_moisture') | float(0) | round(0) | int }}% · {% set v = states('sensor.peace_lilly_soil_moisture') | float(-1) %}{% set t = states('input_number.peace_lily_moisture_threshold') | float(0) %}{% if v < 0 %}Unavailable{% elif v < t %}Needs water{% elif v < t + 15 %}Getting dry{% else %}OK{% endif %}",
+                  "percent": "{{ states('sensor.peace_lilly_soil_moisture') | float(0) }}",
+                  "color": "{% set v = states('sensor.peace_lilly_soil_moisture') | float(-1) %}{% set t = states('input_number.peace_lily_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
+                  "bar_color": "{% set v = states('sensor.peace_lilly_soil_moisture') | float(-1) %}{% set t = states('input_number.peace_lily_moisture_threshold') | float(0) %}{% if v < 0 %}var(--disabled-color){% elif v < t %}#dc3c3d{% elif v < t + 15 %}#fbb315{% else %}#0aac23{% endif %}",
+                  "bar_size": "large",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.peace_lily_moisture_threshold",
+                  "name": "Alert below",
+                  "hide_state": true,
+                  "icon": "mdi:water-percent-alert",
+                  "vertical": false,
+                  "features_position": "inline",
+                  "features": [
                     {
-                      "from": 0,
-                      "color": "#dc3c3d"
-                    },
-                    {
-                      "from": 40,
-                      "color": "#fbb315"
-                    },
-                    {
-                      "from": 55,
-                      "color": "#0aac23"
+                      "type": "numeric-input",
+                      "style": "buttons"
                     }
                   ],
                   "grid_options": {
                     "columns": 12,
-                    "rows": 4
+                    "rows": 1
                   }
                 },
                 {
                   "type": "markdown",
-                  "content": "No watering alert yet. The gauge turns red below 40%.",
+                  "content": "No text alert for this plant yet. The threshold only colors the bar.",
                   "grid_options": {
                     "columns": 12,
                     "rows": 1
@@ -262,6 +289,39 @@
                         "func": "avg",
                         "duration": "30min"
                       }
+                    },
+                    {
+                      "entity": "input_number.spotted_begonia_moisture_threshold",
+                      "name": "Spotted Begonia threshold",
+                      "color": "#257de0",
+                      "stroke_width": 1,
+                      "stroke_dash": 4,
+                      "show": {
+                        "in_legend": false
+                      },
+                      "data_generator": "const v = Number(entity.state); return [[start.getTime(), v], [end.getTime(), v]];"
+                    },
+                    {
+                      "entity": "input_number.money_tree_moisture_threshold",
+                      "name": "Money Tree threshold",
+                      "color": "#f47230",
+                      "stroke_width": 1,
+                      "stroke_dash": 4,
+                      "show": {
+                        "in_legend": false
+                      },
+                      "data_generator": "const v = Number(entity.state); return [[start.getTime(), v], [end.getTime(), v]];"
+                    },
+                    {
+                      "entity": "input_number.peace_lily_moisture_threshold",
+                      "name": "Peace Lily threshold",
+                      "color": "#00b894",
+                      "stroke_width": 1,
+                      "stroke_dash": 4,
+                      "show": {
+                        "in_legend": false
+                      },
+                      "data_generator": "const v = Number(entity.state); return [[start.getTime(), v], [end.getTime(), v]];"
                     }
                   ],
                   "apex_config": {
@@ -282,42 +342,6 @@
                       "x": {
                         "format": "ddd MMM d, h:mm TT"
                       }
-                    },
-                    "annotations": {
-                      "yaxis": [
-                        {
-                          "y": 35,
-                          "borderColor": "#257de0",
-                          "strokeDashArray": 4,
-                          "label": {
-                            "text": "Spotted Begonia alert 35%",
-                            "position": "left",
-                            "textAnchor": "start",
-                            "borderWidth": 0,
-                            "style": {
-                              "background": "transparent",
-                              "color": "var(--secondary-text-color)",
-                              "fontSize": "11px"
-                            }
-                          }
-                        },
-                        {
-                          "y": 20,
-                          "borderColor": "#f47230",
-                          "strokeDashArray": 4,
-                          "label": {
-                            "text": "Money Tree alert 20%",
-                            "position": "left",
-                            "textAnchor": "start",
-                            "borderWidth": 0,
-                            "style": {
-                              "background": "transparent",
-                              "color": "var(--secondary-text-color)",
-                              "fontSize": "11px"
-                            }
-                          }
-                        }
-                      ]
                     }
                   },
                   "grid_options": {

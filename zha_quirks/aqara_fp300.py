@@ -12,8 +12,8 @@ from zha.application.helpers import safe_read, write_attributes_safe
 from zha.application.platforms import (
     AttrConfig,
     BaseEntity,
-    PlatformEntity,
     ClusterConfig,
+    ZclPlatformEntity,
 )
 from zha.application.platforms.number import BaseNumber
 from zha.application.platforms.number.const import NumberMode
@@ -381,7 +381,7 @@ class AqaraFP300ManufacturerCluster(CustomCluster):
             self.debug("Failed to write init token: %r", exc)
 
 
-class FP300DetectionRangeNumber(BaseNumber):
+class FP300DetectionRangeNumber(BaseNumber, ZclPlatformEntity):
     """Detection range number backed directly by detection_range_raw."""
 
     _attribute_name = (
@@ -475,7 +475,7 @@ class FP300DetectionRangeNumber(BaseNumber):
         self.maybe_emit_state_changed_event()
 
 
-class FP300LedIndicatorOffTimeSelect(BaseSelectEntity, PlatformEntity):
+class FP300LedIndicatorOffTimeSelect(BaseSelectEntity, ZclPlatformEntity):
     """LED trigger indicator off time select backed by led_indicator_off_times_raw."""
 
     _attribute_name = (
@@ -607,7 +607,6 @@ class AqaraFP300Device(QuirkV2Device):
             endpoint=endpoint,
             device=self,
             cluster=cluster,
-            from_quirk=True,
             entity_type=EntityType.CONFIG,
             unique_id_suffix="detection_range",
             translation_key="detection_range",
@@ -617,7 +616,6 @@ class AqaraFP300Device(QuirkV2Device):
             endpoint=endpoint,
             device=self,
             cluster=cluster,
-            from_quirk=True,
             entity_type=EntityType.CONFIG,
             unique_id_suffix="led_indicator_off_start_time",
             translation_key="led_trigger_indicator_off_start_time",
@@ -628,7 +626,6 @@ class AqaraFP300Device(QuirkV2Device):
             endpoint=endpoint,
             device=self,
             cluster=cluster,
-            from_quirk=True,
             entity_type=EntityType.CONFIG,
             unique_id_suffix="led_indicator_off_end_time",
             translation_key="led_trigger_indicator_off_end_time",

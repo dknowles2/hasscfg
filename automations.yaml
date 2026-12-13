@@ -1264,6 +1264,8 @@
         | float(0) | round(0) | int }}%. Time to water it.
       data:
         notification_icon: mdi:flower
+        url: /dashboard-plants/plants
+        clickAction: /dashboard-plants/plants
   mode: single
 - id: '1797182062'
   alias: Money Tree needs water
@@ -1285,6 +1287,8 @@
         | float(0) | round(0) | int }}%. Time to water it.
       data:
         notification_icon: mdi:sprout
+        url: /dashboard-plants/plants
+        clickAction: /dashboard-plants/plants
   mode: single
 - id: '1797182815'
   alias: Peace Lily needs water
@@ -1306,4 +1310,6 @@
         | float(0) | round(0) | int }}%. Time to water it.
       data:
         notification_icon: mdi:flower-tulip
+        url: /dashboard-plants/plants
+        clickAction: /dashboard-plants/plants
   mode: single

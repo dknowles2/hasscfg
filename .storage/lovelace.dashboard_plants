@@ -39,7 +39,7 @@
                 {
                   "type": "gauge",
                   "entity": "sensor.begonia_soil_moisture",
-                  "name": "Dining Room · soil moisture",
+                  "name": "Soil moisture",
                   "min": 0,
                   "max": 100,
                   "needle": true,
@@ -107,7 +107,7 @@
                 {
                   "type": "gauge",
                   "entity": "sensor.money_tree_soil_moisture",
-                  "name": "Foyer · soil moisture",
+                  "name": "Soil moisture",
                   "min": 0,
                   "max": 100,
                   "needle": true,
@@ -175,7 +175,7 @@
                 {
                   "type": "gauge",
                   "entity": "sensor.peace_lilly_soil_moisture",
-                  "name": "Kitchen · soil moisture",
+                  "name": "Soil moisture",
                   "min": 0,
                   "max": 100,
                   "needle": true,

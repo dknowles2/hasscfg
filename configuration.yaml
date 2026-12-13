@@ -25,6 +25,27 @@ logger:
     custom_components.pitboss:
       - ".*Manually updated pitboss data.*"
 
+template:
+  # Probe-ability takes one internal sensor per probe. Each ThermoPro probe has
+  # three along its shaft; the coldest one is the one in the thickest part of
+  # the meat, so feed it the minimum instead of picking tip/center/end per cook.
+  - sensor:
+      - name: White Probe Internal
+        unique_id: thermopro_white_probe_internal_min
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°F"
+        state: "{{ [states('sensor.thermopro_white_probe_internal_tip_temperature'), states('sensor.thermopro_white_probe_internal_center_temperature'), states('sensor.thermopro_white_probe_internal_end_temperature')] | select('is_number') | map('float') | min }}"
+        availability: "{{ [states('sensor.thermopro_white_probe_internal_tip_temperature'), states('sensor.thermopro_white_probe_internal_center_temperature'), states('sensor.thermopro_white_probe_internal_end_temperature')] | select('is_number') | list | count > 0 }}"
+  - sensor:
+      - name: Black Probe Internal
+        unique_id: thermopro_black_probe_internal_min
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°F"
+        state: "{{ [states('sensor.thermopro_black_probe_internal_tip_temperature'), states('sensor.thermopro_black_probe_internal_center_temperature'), states('sensor.thermopro_black_probe_internal_end_temperature')] | select('is_number') | map('float') | min }}"
+        availability: "{{ [states('sensor.thermopro_black_probe_internal_tip_temperature'), states('sensor.thermopro_black_probe_internal_center_temperature'), states('sensor.thermopro_black_probe_internal_end_temperature')] | select('is_number') | list | count > 0 }}"
+
 input_select:
   # Both ThermoPro probes expose the same four temperature sensors.
   # No `initial:` on these helpers — setting it overrides restore_state, which

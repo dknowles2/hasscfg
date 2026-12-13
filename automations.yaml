@@ -815,24 +815,10 @@
             tag: '{{ tag }}'
   mode: queued
   max: 5
-- id: '1751500003'
-  alias: ThermoPro - Clear Monitoring Flags On Start
-  description: Monitoring scripts do not survive a restart, so clear the cancel flags
-    that would otherwise leave the dashboard showing a cook still in progress.
-  triggers:
-  - trigger: homeassistant
-    event: start
-  conditions: []
-  actions:
-  - action: input_boolean.turn_off
-    target:
-      entity_id:
-      - input_boolean.meat_probe_white_monitoring
-      - input_boolean.meat_probe_black_monitoring
-  mode: single
 - id: '1751500002'
   alias: ThermoPro - Start Monitoring
-  description: Starts probe monitoring when user responds to probe detected notification
+  description: Starts a Probe-ability cook when a button on the probe-detected notification
+    is tapped. Targets arrive in °F; Probe-ability takes °C.
   triggers:
   - trigger: event
     event_type: mobile_app_notification_action
@@ -844,11 +830,9 @@
   - variables:
       probe_key: '{{ trigger.event.data.action.split(''_'')[1] | lower }}'
       raw_temp: '{{ trigger.event.data.action.split(''_'')[2] }}'
-      target_temp: "{% if trigger.event.data.action.split('_')[2] == 'CUSTOM' %}\n
-        \ {{ trigger.event.data.reply_text | default('', true) | int(0) }}\n{% else
-        %}\n  {{ trigger.event.data.action.split('_')[2] | int(0) }}\n{% endif %}"
-      sensor: '{{ states(''input_select.meat_probe_'' ~ trigger.event.data.action.split(''_'')[1]
-        | lower ~ ''_sensor'') }}'
+      target_temp: "{% if raw_temp == 'CUSTOM' %}{{ trigger.event.data.reply_text | default('', true) | int(0) }}{% else %}{{ raw_temp | int(0) }}{% endif %}"
+      entry_id: "{{ {'white': '01M9RA85D58CXGQ72YHBB77HRS', 'black': '01M9RA85H79TAWSJH8GA3DBYBW'}[probe_key] }}"
+      cook_name: "{{ {'165': 'Poultry Chicken Breast', '203': 'Beef Brisket'}.get(raw_temp, 'Custom') }}"
   - if:
     - condition: template
       value_template: '{{ target_temp | int(0) < 100 or target_temp | int(0) > 250
@@ -860,21 +844,47 @@
         message: '{{ raw_temp if raw_temp != ''CUSTOM'' else trigger.event.data.reply_text
           | default('''', true) }} is not between 100 and 250°F.'
     - stop: Invalid target temperature
-  - action: input_number.set_value
-    target:
-      entity_id: input_number.meat_probe_{{ probe_key }}_target_temp
+  - action: probe_ability.start_cook
     data:
-      value: '{{ target_temp | int(0) }}'
-  - action: script.turn_on
-    target:
-      entity_id: script.monitor_meat_probe
-    data:
-      variables:
-        probe: '{{ probe_key | title }}'
-        sensor: '{{ sensor }}'
-        target_temp: '{{ target_temp | int(0) }}'
+      entry_id: '{{ entry_id }}'
+      target_temp: '{{ ((target_temp | float - 32) / 1.8) | round(1) }}'
+      cook_name: '{{ cook_name }}'
   mode: queued
   max: 5
+- id: '1751500004'
+  alias: ThermoPro - Pull Or Done Alert
+  description: Probe-ability's Live Activity only chimes when a cook finishes. This
+    sends one critical alert, at the pull-from-heat temperature when it has one or
+    at the target otherwise, so it gets through Focus and silent mode.
+  triggers:
+  - trigger: template
+    value_template: "{% set a = states.sensor.white_probe_time_remaining.attributes if states.sensor.white_probe_time_remaining else {} %}{{ a.get('active') and (a.get('phase') == 'done' or (a.get('pull_temp') is number and a.get('current_temp') is number and a.current_temp >= a.pull_temp)) }}"
+    id: white
+  - trigger: template
+    value_template: "{% set a = states.sensor.black_probe_time_remaining.attributes if states.sensor.black_probe_time_remaining else {} %}{{ a.get('active') and (a.get('phase') == 'done' or (a.get('pull_temp') is number and a.get('current_temp') is number and a.current_temp >= a.pull_temp)) }}"
+    id: black
+  conditions: []
+  actions:
+  - variables:
+      a: '{{ states[''sensor.'' ~ trigger.id ~ ''_probe_time_remaining''].attributes }}'
+      cur_f: '{{ (a.current_temp | float(0) * 1.8 + 32) | round(0) | int }}'
+      target_f: '{{ (a.target_temp | float(0) * 1.8 + 32) | round(0) | int }}'
+      done: '{{ a.phase == ''done'' }}'
+  - action: notify.mobile_app_davids_iphone_17_pro
+    data:
+      title: "{{ 'Meat is ready!' if done else 'Pull it off the heat' }}"
+      message: "{% if done %}{{ trigger.id | title }} probe hit {{ target_f }}°F.{% else %}{{ trigger.id | title }} probe is at {{ cur_f }}°F; carryover should take it to {{ target_f }}°F.{% endif %}"
+      data:
+        tag: thermopro_{{ trigger.id }}_alert
+        url: /thermopro-probes/{{ trigger.id }}
+        push:
+          interruption-level: critical
+          sound:
+            name: default
+            critical: 1
+            volume: 1
+  mode: queued
+  max: 4
 - id: '1783022818951'
   alias: Frigate Notifications - Driveway Car
   description: ''

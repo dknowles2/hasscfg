@@ -91,7 +91,8 @@
   - action: notify.mobile_app_davids_iphone_17_pro
     data:
       message: Doorbell pressed
-      image: '{{ trigger.event.data.attachment.image }}'
+      data:
+        image: '{{ trigger.event.data.attachment.image }}'
   mode: restart
 - id: '1783007007551'
   alias: Laundry Notifications

@@ -1244,3 +1244,43 @@
       title: Zapp's water bowl is empty
       message: Zapp is probably thirsty.
   mode: single
+- id: '1797181942'
+  alias: Spotted Begonia needs water
+  description: Notify Sarah when the Spotted Begonia soil moisture drops below 35%.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.begonia_soil_moisture
+    below: 35
+    for:
+      minutes: 10
+  conditions: []
+  actions:
+  - action: notify.mobile_app_sarah_s_iphone
+    metadata: {}
+    data:
+      title: Spotted Begonia is thirsty
+      message: Soil moisture is down to {{ states("sensor.begonia_soil_moisture")
+        | float(0) | round(0) | int }}%. Time to water it.
+      data:
+        notification_icon: mdi:flower
+  mode: single
+- id: '1797182062'
+  alias: Money Tree needs water
+  description: Notify Sarah when the Money Tree soil moisture drops below 20%.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.money_tree_soil_moisture
+    below: 20
+    for:
+      minutes: 10
+  conditions: []
+  actions:
+  - action: notify.mobile_app_sarah_s_iphone
+    metadata: {}
+    data:
+      title: Money Tree is thirsty
+      message: Soil moisture is down to {{ states("sensor.money_tree_soil_moisture")
+        | float(0) | round(0) | int }}%. Time to water it.
+      data:
+        notification_icon: mdi:sprout
+  mode: single

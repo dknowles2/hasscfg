@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.device_health",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "type": "sections",
+          "title": "Device Health",
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Batteries",
+                  "heading_style": "title",
+                  "icon": "mdi:battery"
+                },
+                {
+                  "type": "markdown",
+                  "content": "{# Keep this skip list and the 20% cutoff in step with the Battery Health Alert automation. #}\n{% set skip = [\"sensor.davids_iphone_17_pro_battery_level\", \"sensor.davids_iphone_17_pro_watch_battery_level\", \"sensor.davids_ipad_air_battery_level\", \"sensor.sarah_s_iphone_battery_level\", \"sensor.thermopro_black_probe_battery\", \"sensor.thermopro_white_probe_battery\", \"sensor.primary_bathroom_kiosk_battery\", \"sensor.sarah_s_iphone_battery_level_2\", \"sensor.q6_e_tron_r_state_of_charge\", \"sensor.primary_bathroom_kiosk_battery_2\", \"sensor.office_kiosk_battery_2\"] %}\n{% macro ic(name, color) %}<font color=\"{{ color }}\"><ha-icon icon=\"mdi:{{ name }}\"></ha-icon></font>{% endmacro %}\n{% macro bat(v) %}{% set t = (v / 10) | round(0) | int * 10 %}{{ ic('battery' if t >= 100 else 'battery-alert-variant-outline' if t < 10 else 'battery-' ~ t, '#db4437' if v <= 20 else '#ffa600' if v <= 40 else '#43a047') }}{% endmacro %}\n{% set ns = namespace(low=[], silent=[], ok=[]) %}\n{% for st in (states.sensor | list) + (states.binary_sensor | list) if st.attributes.device_class | default('') == 'battery' and st.entity_id not in skip %}\n{% set e = st.entity_id %}\n{% set dev = device_id(e) %}\n{% set label = ((area_name(e) ~ ' · ') if area_name(e) else '') ~ (device_attr(e, 'name_by_user') or device_attr(e, 'name') or st.name) %}\n{% set link = ('[' ~ label ~ '](/config/devices/device/' ~ dev ~ ')') if dev else label %}\n{% set num = st.domain == 'sensor' %}\n{% if st.state in ['unavailable', 'unknown'] %}{% set ns.silent = ns.silent + [{'n': link}] %}\n{% elif num and st.state | float(101) <= 20 %}{% set ns.low = ns.low + [{'n': link, 'i': bat(st.state | float(0)), 'd': st.state | float(0) | round(0) | int ~ '%'}] %}\n{% elif not num and st.state == 'on' %}{% set ns.low = ns.low + [{'n': link, 'i': ic('battery-alert', '#db4437'), 'd': 'reported low'}] %}\n{% endif %}\n{% if num and is_number(st.state) %}{% set ns.ok = ns.ok + [{'n': link, 'v': st.state | float}] %}{% endif %}\n{% endfor %}\n{% set n = ns.low | count + ns.silent | count %}\n{% if n %}**{{ n }} {{ 'needs' if n == 1 else 'need' }} attention**{% else %}✅ All good. Every watched battery is reporting and above 20%.{% endif %}\n\n\n| Device | | Level |\n|:--|--:|--:|\n{%- for i in ns.silent | sort(attribute='n') %}\n| {{ i.n }} | {{ ic('battery-unknown', '#9e9e9e') }} | No reading |\n{%- endfor %}\n{%- for i in ns.low | selectattr('d', 'eq', 'reported low') | sort(attribute='n') %}\n| {{ i.n }} | {{ i.i }} | Low |\n{%- endfor %}\n{%- for i in ns.ok | sort(attribute='v') %}\n| {{ i.n }} | {{ bat(i.v) }} | {{ i.v | round(0) | int }}% |\n{%- endfor %}"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Offline devices",
+                  "heading_style": "title",
+                  "icon": "mdi:lan-disconnect"
+                },
+                {
+                  "type": "markdown",
+                  "content": "{% set zha = integration_entities('zha') %}\n{% set raw = state_attr('sensor.offline_devices_last_seen', 'last_seen') %}\n{% set seen_at = raw | from_json if raw is string else (raw or {}) %}\n{% macro ago(es) %}{% set v = seen_at.items() | selectattr(0, 'in', es) | map(attribute=1) | list %}{% if not seen_at %}Unknown{% elif not v %}Just now{% elif v | max == 0 %}Over 10 days ago{% else %}{% set t = v | max | as_datetime | as_local %}{% set n = (now().date() - t.date()).days %}{{ 'Today' if n == 0 else 'Yesterday' if n == 1 else t.strftime('%b %-d') }}, {{ t.strftime('%-I:%M %p') }}{% endif %}{% endmacro %}\n{% macro dev(d) %}[{{ (area_name(d) ~ ' · ') if area_name(d) else '' }}{{ device_attr(d, 'name_by_user') or device_attr(d, 'name') }}](/config/devices/device/{{ d }}){% endmacro %}\n{% macro row(e) %}{{ dev(device_id(e)) if device_id(e) else ((area_name(e) ~ ' · ') if area_name(e) else '') ~ (state_attr(e, 'friendly_name') or e) }}{% endmacro %}\n{% set ns = namespace(seen=[], alive=[], lock=[], leak=[], light=[], cover=[], zig=[]) %}\n{% for e in zha if states[e] is not none and device_id(e) %}\n{% set ns.seen = ns.seen + [device_id(e)] %}\n{% if states(e) != 'unavailable' %}{% set ns.alive = ns.alive + [device_id(e)] %}{% endif %}\n{% endfor %}\n{% set seen = ns.seen | unique | list %}\n{% set down = seen | reject('in', ns.alive) | list %}\n{% for d in down %}{% set ns.zig = ns.zig + [{'n': dev(d), 't': ago(device_entities(d) | select('in', zha) | list)}] %}{% endfor %}\n{% for s in states.lock if s.state in ['unavailable', 'unknown'] and s.entity_id not in zha %}{% set ns.lock = ns.lock + [{'n': row(s.entity_id), 't': ago([s.entity_id])}] %}{% endfor %}\n{% for s in states.binary_sensor if s.attributes.device_class | default('') == 'moisture' and s.state in ['unavailable', 'unknown'] and device_id(s.entity_id) not in down %}{% set ns.leak = ns.leak + [{'n': row(s.entity_id), 't': ago([s.entity_id])}] %}{% endfor %}\n{% for s in states.light if s.state == 'unavailable' and s.entity_id not in zha %}{% set ns.light = ns.light + [{'n': row(s.entity_id), 't': ago([s.entity_id])}] %}{% endfor %}\n{% for s in states.cover if s.state == 'unavailable' and s.entity_id not in zha %}{% set ns.cover = ns.cover + [{'n': row(s.entity_id), 't': ago([s.entity_id])}] %}{% endfor %}\n{% if not seen %}⚠️ No Zigbee devices found. The Zigbee integration may not be running.\n\n{% elif not (ns.lock or ns.leak or ns.light or ns.cover or ns.zig) %}✅ All good. All locks, leak sensors, lights, covers and Zigbee devices are online.\n{% endif %}\n{% set groups = [('🔒 Locks', ns.lock), ('💧 Leak sensors with no wet/dry reading', ns.leak), ('🚪 Garage doors and covers', ns.cover), ('💡 Lights', ns.light), ('📡 Zigbee (' ~ down | count ~ ' of ' ~ seen | count ~ ' offline)', ns.zig)] | selectattr(1) | list %}\n{% if groups %}\n\n| Device | Last seen |\n|:--|--:|\n{%- for t, l in groups %}\n| **{{ t }}** | |\n{%- for i in l | unique(attribute='n') | sort(attribute='n') %}\n| {{ i.n }} | {{ i.t }} |\n{%- endfor %}\n{%- endfor %}\n{% endif %}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

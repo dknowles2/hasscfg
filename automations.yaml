@@ -1094,13 +1094,15 @@
       exclude_entities:
       - sensor.davids_iphone_17_pro_battery_level
       - sensor.davids_iphone_17_pro_watch_battery_level
-      - sensor.davids_iphone_16_pro_battery_level
-      - sensor.davids_iphone_16_pro_watch_battery_level
       - sensor.davids_ipad_air_battery_level
       - sensor.sarah_s_iphone_battery_level
       - sensor.thermopro_black_probe_battery
       - sensor.thermopro_white_probe_battery
       - sensor.primary_bathroom_kiosk_battery
+      - sensor.sarah_s_iphone_battery_level_2
+      - sensor.q6_e_tron_r_state_of_charge
+      - sensor.primary_bathroom_kiosk_battery_2
+      - sensor.office_kiosk_battery_2
       threshold: 20
       unavailable_grace:
         hours: 6
@@ -1109,7 +1111,7 @@
       scan_interval: /30
       daily_check: 09:00:00
       notify_action: notify.mobile_app_davids_iphone_17_pro
-      notification_url: /dashboard-unavailable
+      notification_url: /device-health
       repair_domain: homeassistant
       severity: warning
 - id: '1786107443390'

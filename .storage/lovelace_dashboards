@@ -23,15 +23,6 @@
         "url_path": "dashboard-kiosk"
       },
       {
-        "id": "dashboard_unavailable",
-        "show_in_sidebar": true,
-        "icon": "mdi:help-box-multiple-outline",
-        "title": "Unavailable ",
-        "require_admin": false,
-        "mode": "storage",
-        "url_path": "dashboard-unavailable"
-      },
-      {
         "id": "thermopro_probes",
         "show_in_sidebar": true,
         "icon": "mdi:thermometer",
@@ -72,6 +63,15 @@
         "url_path": "dashboard-plants",
         "title": "Plants",
         "icon": "mdi:sprout",
+        "show_in_sidebar": true,
+        "require_admin": false,
+        "mode": "storage"
+      },
+      {
+        "id": "device_health",
+        "url_path": "device-health",
+        "title": "Device Health",
+        "icon": "mdi:clipboard-check-outline",
         "show_in_sidebar": true,
         "require_admin": false,
         "mode": "storage"

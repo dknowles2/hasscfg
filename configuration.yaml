@@ -95,5 +95,12 @@ input_number:
 zha:
   enable_quirks: true
   custom_quirks_path: /config/zha_quirks/
+  zigpy_config:
+    ota:
+      extra_providers:
+        - type: z2m
+          manufacturer_ids: [0x1407]
+
+
 
 zha_toolkit:

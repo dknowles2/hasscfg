@@ -25,8 +25,10 @@ blueprint:
 
     Raises one Home Assistant repair issue per affected *device* (via Spook's
     `repairs.create`), with a link straight to that device's settings page, and
-    sends a single non-critical summary notification. Repair issues are
-    withdrawn automatically once every battery on the device recovers.
+    sends a single non-critical summary notification when a device newly needs
+    attention. Devices still unresolved are repeated once a day, at the daily
+    re-check. Repair issues are withdrawn automatically once every battery on
+    the device recovers.
 
     A disabled or deleted entity simply stops being discovered, so it stops
     being alerted on. That is the intended way to retire a battery sensor.
@@ -98,7 +100,8 @@ blueprint:
           name: Daily re-check
           description: >-
             A guaranteed sweep at a fixed time, independent of the interval
-            above.
+            above. This is also the one sweep a day that repeats the
+            notification for devices already reported.
           default: "09:00:00"
           selector:
             time:
@@ -177,6 +180,7 @@ actions:
       notification_url: !input notification_url
       repair_domain: !input repair_domain
       repair_severity: !input severity
+      daily_check: !input daily_check
 
   - variables:
       grace_seconds: >-
@@ -273,6 +277,21 @@ actions:
   - variables:
       healthy_keys: >-
         {{ all_keys | reject('in', groups | map(attribute='key') | list) | list }}
+      # Devices with no open repair issue yet, so not reported before. Must be
+      # worked out before the issues are created below. The issues persist
+      # across restarts, so a restart does not repeat the notification.
+      new_keys: >-
+        {% set open = issues().keys() | map(attribute=1) | list %}
+        {% set ns = namespace(k=[]) %}
+        {% for g in groups if 'user_battery_' ~ g.key not in open %}
+          {% set ns.k = ns.k + [g.key] %}
+        {% endfor %}
+        {{ ns.k }}
+      # Judged by the clock, not the trigger: an interval sweep can land on the
+      # same minute, and mode: single drops whichever trigger comes second.
+      daily_reminder: >-
+        {% set at = today_at(daily_check) %}
+        {{ at <= now() < at + timedelta(minutes=5) }}
 
   # One issue per device. The issue_id is derived from the device, which makes
   # create idempotent across runs.
@@ -329,7 +348,9 @@ actions:
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ notify_action != '' and groups | count > 0 }}"
+            value_template: >-
+              {{ notify_action != '' and groups | count > 0
+                 and (new_keys | count > 0 or daily_reminder) }}
         sequence:
           - action: "{{ notify_action }}"
             data:
@@ -340,6 +361,7 @@ actions:
               message: >-
                 {% for g in groups -%}
                 {{ g.name }} — {{ g.reasons | join(' and ') }}
+                {{- ' (new)' if g.key in new_keys }}
                 {% endfor %}
               data:
                 # Replaces the previous alert instead of stacking a new one.

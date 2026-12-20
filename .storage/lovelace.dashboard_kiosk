@@ -75,6 +75,33 @@
                 }
               ],
               "show_entity_picture": false
+            },
+            {
+              "type": "custom:entity-progress-badge",
+              "entity": "sensor.printy_print_progress",
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity_id": "sensor.printy_print_status",
+                  "state": [
+                    "running"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "custom:entity-progress-badge",
+              "entity": "sensor.q6_e_tron_r_state_of_charge",
+              "theme": "battery_adaptive",
+              "visibility": [
+                {
+                  "condition": "state",
+                  "entity_id": "binary_sensor.q6_e_tron_r_plug_state",
+                  "state": [
+                    "on"
+                  ]
+                }
+              ]
             }
           ],
           "cards": [],
@@ -133,7 +160,12 @@
                   "weather_icon_type": "fill",
                   "forecast_rows": 2,
                   "show_humidity": true,
-                  "hide_date": true
+                  "hide_date": true,
+                  "sections": {
+                    "header": {
+                      "animated_icons": false
+                    }
+                  }
                 },
                 {
                   "entities": [
@@ -151,11 +183,9 @@
                       "entity": "calendar.sknowles3_gmail_com"
                     },
                     {
-                      "entity": "calendar.f1_race_season_calendar"
-                    },
-                    {
                       "entity": "calendar.world_cup_2026"
-                    }
+                    },
+                    "calendar.webcal_files_f1_motorsportcalendars_com_f1_calendar_qualifying_sprint_gp_ics"
                   ],
                   "compact_days_to_show": 3,
                   "compact_events_to_show": 5,
@@ -168,25 +198,16 @@
                   "show_single_allday_time": false,
                   "show_end_time": false,
                   "show_location": false,
+                  "type": "custom:calendar-card-pro",
                   "weather": {
-                    "position": "date",
                     "date": {
-                      "show_conditions": true,
-                      "show_high_temp": true,
                       "show_low_temp": true,
-                      "icon_size": "14px",
-                      "font_size": "12px",
                       "color": "var(--primary-text-color)"
                     },
                     "event": {
-                      "show_conditions": true,
-                      "show_temp": true,
-                      "icon_size": "14px",
-                      "font_size": "12px",
                       "color": "var(--primary-text-color)"
                     }
-                  },
-                  "type": "custom:calendar-card-pro"
+                  }
                 }
               ]
             },
@@ -323,34 +344,6 @@
                     ],
                     "exclude": []
                   }
-                },
-                {
-                  "type": "custom:entity-progress-card",
-                  "entity": "sensor.q6_e_tron_r_state_of_charge",
-                  "grid_options": {
-                    "columns": "full"
-                  },
-                  "visibility": [
-                    {
-                      "condition": "state",
-                      "entity": "sensor.q6_e_tron_r_charging_state",
-                      "state": "charging"
-                    }
-                  ]
-                },
-                {
-                  "type": "custom:entity-progress-card",
-                  "entity": "sensor.printy_print_progress",
-                  "grid_options": {
-                    "columns": "full"
-                  },
-                  "visibility": [
-                    {
-                      "condition": "state",
-                      "entity": "sensor.printy_print_status",
-                      "state": "running"
-                    }
-                  ]
                 }
               ]
             }

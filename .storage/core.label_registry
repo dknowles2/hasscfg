@@ -75,6 +75,15 @@
         "name": "Blackout Auto-Close",
         "created_at": "2026-01-12T19:31:58.938077+00:00",
         "modified_at": "2026-01-12T19:31:58.938080+00:00"
+      },
+      {
+        "color": null,
+        "description": "Spook leaves anything with this label out of its repairs. On a device or an area, that is everything in it too.",
+        "icon": "mdi:ghost-off",
+        "label_id": "excluded_from_spook",
+        "name": "Excluded from Spook",
+        "created_at": "2026-12-13T17:08:22.923289+00:00",
+        "modified_at": "2026-12-13T17:08:22.923290+00:00"
       }
     ]
   }

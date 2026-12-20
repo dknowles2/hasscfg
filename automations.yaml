@@ -185,13 +185,14 @@
   mode: restart
 - id: '1733523145702'
   alias: Lights - Outdoors
-  description: 'On from 05:30, or 30 minutes before sunrise when the sun beats that, until
-    30 minutes after sunrise; then from 30 minutes before sunset until 23:00 on weeknights
-    or 00:30 following a Friday or Saturday night. The sun and clock triggers act on their
-    own edge, so there is no drift. The two morning on-triggers cannot collide with the off-edge:
-    the earliest sunrise here is 05:24, which puts sunrise+30 no earlier than 05:54. The restart
-    trigger re-derives the right state from the sun and the calendar, so a reboot inside a
-    window does not strand the lights.'
+  description: 'On from 05:30, or 30 minutes before sunrise when the sun beats that,
+    until 30 minutes after sunrise; then from 30 minutes before sunset until 23:00
+    on weeknights or 00:30 following a Friday or Saturday night. The sun and clock
+    triggers act on their own edge, so there is no drift. The two morning on-triggers
+    cannot collide with the off-edge: the earliest sunrise here is 05:24, which puts
+    sunrise+30 no earlier than 05:54. The restart trigger re-derives the right state
+    from the sun and the calendar, so a reboot inside a window does not strand the
+    lights.'
   triggers:
   - trigger: sun
     event: sunrise
@@ -223,27 +224,29 @@
       late_nights:
       - 4
       - 5
-      want: "{%- if trigger.id in ['on', 'off'] -%}\n  {{ trigger.id }}\n{%- elif trigger.id\
-        \ == 'off_weeknight' -%}\n  {{ 'skip' if now().weekday() in late_nights else 'off'\
-        \ }}\n{%- elif trigger.id == 'off_late_night' -%}\n  {{ 'off' if (now().weekday()\
-        \ - 1) % 7 in late_nights else 'skip' }}\n{%- else -%}\n  {%- set n = now() -%}\n\
-        \  {%- set nr = state_attr('sun.sun', 'next_rising') -%}\n  {%- set ns = state_attr('sun.sun',\
-        \ 'next_setting') -%}\n  {%- if nr is none or ns is none -%}\n    skip\n  {%- else\
-        \ -%}\n    {#- sun.sun only publishes the *next* event. Before today's\n        sunrise\
-        \ that is today's; after it, it is tomorrow's, which is\n        within a couple of\
-        \ minutes of today's. Fine for a restart. -#}\n    {%- set nr = nr | as_datetime |\
-        \ as_local -%}\n    {%- set ns = ns | as_datetime | as_local -%}\n    {%- set sunrise\
-        \ = nr if nr.date() == n.date() else nr - timedelta(days=1) -%}\n    {%- set sunset\
-        \ = ns if ns.date() == n.date() else ns - timedelta(days=1) -%}\n    {%- set day0\
-        \ = n.replace(hour=0, minute=0, second=0, microsecond=0) -%}\n    {#- 05:30, or sunrise-30\
-        \ when the sun is up earlier than that. -#}\n    {%- set morning_on = [day0.replace(hour=5,\
-        \ minute=30),\n                          sunrise - timedelta(minutes=30)] | min -%}\n\
-        \    {%- set cutoff = (day0 + timedelta(days=1, minutes=30))\n                   \
-        \  if n.weekday() in late_nights else day0.replace(hour=23) -%}\n    {%- set tail_end\
-        \ = day0.replace(minute=30)\n                       if (n.weekday() - 1) % 7 in late_nights\
-        \ else day0 -%}\n    {{ 'on' if (n < tail_end\n                or morning_on <= n\
-        \ < (sunrise + timedelta(minutes=30))\n                or (sunset - timedelta(minutes=30))\
-        \ <= n < cutoff)\n       else 'off' }}\n  {%- endif -%}\n{%- endif -%}"
+      want: "{%- if trigger.id in ['on', 'off'] -%}\n  {{ trigger.id }}\n{%- elif
+        trigger.id == 'off_weeknight' -%}\n  {{ 'skip' if now().weekday() in late_nights
+        else 'off' }}\n{%- elif trigger.id == 'off_late_night' -%}\n  {{ 'off' if
+        (now().weekday() - 1) % 7 in late_nights else 'skip' }}\n{%- else -%}\n  {%-
+        set n = now() -%}\n  {%- set nr = state_attr('sun.sun', 'next_rising') -%}\n
+        \ {%- set ns = state_attr('sun.sun', 'next_setting') -%}\n  {%- if nr is none
+        or ns is none -%}\n    skip\n  {%- else -%}\n    {#- sun.sun only publishes
+        the *next* event. Before today's\n        sunrise that is today's; after it,
+        it is tomorrow's, which is\n        within a couple of minutes of today's.
+        Fine for a restart. -#}\n    {%- set nr = nr | as_datetime | as_local -%}\n
+        \   {%- set ns = ns | as_datetime | as_local -%}\n    {%- set sunrise = nr
+        if nr.date() == n.date() else nr - timedelta(days=1) -%}\n    {%- set sunset
+        = ns if ns.date() == n.date() else ns - timedelta(days=1) -%}\n    {%- set
+        day0 = n.replace(hour=0, minute=0, second=0, microsecond=0) -%}\n    {#- 05:30,
+        or sunrise-30 when the sun is up earlier than that. -#}\n    {%- set morning_on
+        = [day0.replace(hour=5, minute=30),\n                          sunrise - timedelta(minutes=30)]
+        | min -%}\n    {%- set cutoff = (day0 + timedelta(days=1, minutes=30))\n                     if
+        n.weekday() in late_nights else day0.replace(hour=23) -%}\n    {%- set tail_end
+        = day0.replace(minute=30)\n                       if (n.weekday() - 1) % 7
+        in late_nights else day0 -%}\n    {{ 'on' if (n < tail_end\n                or
+        morning_on <= n < (sunrise + timedelta(minutes=30))\n                or (sunset
+        - timedelta(minutes=30)) <= n < cutoff)\n       else 'off' }}\n  {%- endif
+        -%}\n{%- endif -%}"
   - choose:
     - conditions:
       - condition: template
@@ -251,7 +254,10 @@
       sequence:
       - action: switch.turn_on
         target:
-          entity_id: switch.front_porch_lights
+          entity_id:
+          - switch.front_porch_lights
+          - switch.front_porch_outdoor_plug
+        data: {}
       - action: light.turn_on
         target:
           entity_id:
@@ -268,6 +274,11 @@
           - light.driveway_lights
           - light.front_porch_light
           - light.front_porch_door_light
+      - action: switch.turn_off
+        metadata: {}
+        target:
+          entity_id: switch.front_porch_outdoor_plug
+        data: {}
   mode: single
   max_exceeded: silent
 - id: '1735483900049'
@@ -640,47 +651,81 @@
   mode: single
 - id: '1766330078608'
   alias: Lights - Kitchen Cabinets
-  description: ''
+  description: Cabinet lights are on while the schedule is on or the kitchen FP1E
+    sees someone, and off only when neither is true. The FP1E drops out briefly while
+    the kitchen is in use, so it must be clear for 5 minutes before it counts as empty.
   triggers:
   - trigger: state
     entity_id:
     - schedule.kitchen_cabinets_lights
+    id: schedule_changed
+  - trigger: state
+    entity_id: binary_sensor.kitchen_presence_sensor_occupancy
+    to: 'on'
+    id: occupied
+  - trigger: template
+    value_template: >-
+      {{ not is_state('schedule.kitchen_cabinets_lights', 'on')
+         and not is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'on') }}
+    for:
+      minutes: 5
+    id: all_clear
   - trigger: homeassistant
     event: start
-  conditions: []
-  actions:
-  - if:
-    - condition: state
-      entity_id: schedule.kitchen_cabinets_lights
-      state:
-      - 'on'
-    then:
-    - action: light.turn_on
-      metadata: {}
-      target:
-        entity_id: light.kitchen_cabinets
-      data: {}
-    else:
-    - action: light.turn_off
-      metadata: {}
-      target:
-        entity_id: light.kitchen_cabinets
-      data: {}
-  mode: single
-- id: '1768245871262'
-  alias: Shades - Privacy
-  description: ''
-  triggers:
-  - trigger: sun
-    event: sunset
-    offset: -00:30:00
-  - trigger: state
-    entity_id:
-    - schedule.privacy_shades_open
+    id: start
   conditions: []
   actions:
   - choose:
     - conditions:
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: schedule.kitchen_cabinets_lights
+          state: 'on'
+        - condition: state
+          entity_id: binary_sensor.kitchen_presence_sensor_occupancy
+          state: 'on'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.kitchen_cabinets
+    - conditions:
+      - alias: If the schedule just ended, only turn off if the kitchen has been empty
+          for 5 minutes
+        condition: or
+        conditions:
+        - condition: not
+          conditions:
+          - condition: trigger
+            id: schedule_changed
+        - condition: state
+          entity_id: binary_sensor.kitchen_presence_sensor_occupancy
+          state:
+          - 'off'
+          - unavailable
+          - unknown
+          for:
+            minutes: 5
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.kitchen_cabinets
+  mode: queued
+- id: '1768245871262'
+  alias: Shades - Privacy
+  description: ''
+  triggers:
+  - event: sunset
+    offset: -00:30:00
+    trigger: sun
+  - entity_id:
+    - schedule.privacy_shades_open
+    trigger: state
+  conditions: []
+  actions:
+  - choose:
+    - alias: If Sun is rising and Schedule is active
+      conditions:
       - condition: state
         entity_id: binary_sensor.sun_solar_rising
         state:
@@ -690,47 +735,93 @@
         state:
         - 'on'
       sequence:
-      - action: cover.open_cover
-        metadata: {}
-        data: {}
-        target:
-          label_id:
-          - privacy
-        alias: Open Privacy Shades
-      alias: If Sun is rising and Schedule is active
-    - conditions:
+      - alias: Open Privacy Shades by Floor and Area
+        repeat:
+          for_each: '{% set ents = (label_entities(''privacy'') + (label_devices(''privacy'')
+            | map(''device_entities'') | sum(start=[]))) | select(''match'', ''^cover\\.'')
+            | unique | list %}{% set ns = namespace(groups={}) %}{% for e in ents
+            %}{% set k = (floor_name(e) or ''zzz_no_floor'') ~ ''|'' ~ (area_name(e)
+            or ''zzz_no_area'') %}{% set ns.groups = dict(ns.groups, **{k: ns.groups.get(k,
+            []) + [e]}) %}{% endfor %}{% set out = namespace(res=[]) %}{% for k in
+            ns.groups.keys() | sort %}{% set out.res = out.res + [ns.groups[k]] %}{%
+            endfor %}{{ out.res }}'
+          sequence:
+          - action: cover.open_cover
+            continue_on_error: true
+            data: {}
+            metadata: {}
+            target:
+              entity_id: '{{ repeat.item }}'
+          - if:
+            - condition: template
+              value_template: '{{ not repeat.last }}'
+            then:
+            - delay:
+                milliseconds: 500
+    - alias: If Sun is setting
+      conditions:
       - condition: state
         entity_id: binary_sensor.sun_solar_rising
         state:
         - 'off'
       sequence:
-      - action: cover.close_cover
-        metadata: {}
-        data: {}
-        target:
-          label_id: privacy_auto_close
-        alias: Close Privacy Shades
-      alias: If Sun is setting
+      - alias: Close Privacy Shades by Floor and Area
+        repeat:
+          for_each: '{% set ents = (label_entities(''privacy_auto_close'') + (label_devices(''privacy_auto_close'')
+            | map(''device_entities'') | sum(start=[]))) | select(''match'', ''^cover\\.'')
+            | unique | list %}{% set ns = namespace(groups={}) %}{% for e in ents
+            %}{% set k = (floor_name(e) or ''zzz_no_floor'') ~ ''|'' ~ (area_name(e)
+            or ''zzz_no_area'') %}{% set ns.groups = dict(ns.groups, **{k: ns.groups.get(k,
+            []) + [e]}) %}{% endfor %}{% set out = namespace(res=[]) %}{% for k in
+            ns.groups.keys() | sort %}{% set out.res = out.res + [ns.groups[k]] %}{%
+            endfor %}{{ out.res }}'
+          sequence:
+          - action: cover.close_cover
+            continue_on_error: true
+            data: {}
+            metadata: {}
+            target:
+              entity_id: '{{ repeat.item }}'
+          - if:
+            - condition: template
+              value_template: '{{ not repeat.last }}'
+            then:
+            - delay:
+                milliseconds: 500
   mode: single
 - id: '1768247378753'
   alias: Shades - Blackout
   description: ''
   triggers:
-  - trigger: sun
-    event: sunset
-  - trigger: state
-    entity_id:
+  - event: sunset
+    trigger: sun
+  - entity_id:
     - schedule.blackout_shades_open_schedule
     to:
     - 'off'
+    trigger: state
   conditions: []
   actions:
-  - action: cover.close_cover
-    metadata: {}
-    target:
-      label_id: blackout_auto_close
-    data: {}
-    alias: Close Blackout Shades
+  - alias: Close Blackout Shades by Area
+    repeat:
+      for_each: '{% set ents = (label_entities(''blackout_auto_close'') + (label_devices(''blackout_auto_close'')
+        | map(''device_entities'') | sum(start=[]))) | select(''match'', ''^cover\\.'')
+        | unique | list %}{% set ns = namespace(groups={}) %}{% for e in ents %}{%
+        set a = area_id(e) or ''none'' %}{% set ns.groups = dict(ns.groups, **{a:
+        ns.groups.get(a, []) + [e]}) %}{% endfor %}{{ ns.groups.values() | list }}'
+      sequence:
+      - action: cover.close_cover
+        continue_on_error: true
+        data: {}
+        metadata: {}
+        target:
+          entity_id: '{{ repeat.item }}'
+      - if:
+        - condition: template
+          value_template: '{{ not repeat.last }}'
+        then:
+        - delay:
+            milliseconds: 500
   mode: single
 - id: '1769391212832'
   alias: Sync - Back Deck Lights
@@ -883,9 +974,13 @@
   - variables:
       probe_key: '{{ trigger.event.data.action.split(''_'')[1] | lower }}'
       raw_temp: '{{ trigger.event.data.action.split(''_'')[2] }}'
-      target_temp: "{% if raw_temp == 'CUSTOM' %}{{ trigger.event.data.reply_text | default('', true) | int(0) }}{% else %}{{ raw_temp | int(0) }}{% endif %}"
-      entry_id: "{{ {'white': '01M9RA85D58CXGQ72YHBB77HRS', 'black': '01M9RA85H79TAWSJH8GA3DBYBW'}[probe_key] }}"
-      cook_name: "{{ {'165': 'Poultry Chicken Breast', '203': 'Beef Brisket'}.get(raw_temp, 'Custom') }}"
+      target_temp: '{% if raw_temp == ''CUSTOM'' %}{{ trigger.event.data.reply_text
+        | default('''', true) | int(0) }}{% else %}{{ raw_temp | int(0) }}{% endif
+        %}'
+      entry_id: '{{ {''white'': ''01M9RA85D58CXGQ72YHBB77HRS'', ''black'': ''01M9RA85H79TAWSJH8GA3DBYBW''}[probe_key]
+        }}'
+      cook_name: '{{ {''165'': ''Poultry Chicken Breast'', ''203'': ''Beef Brisket''}.get(raw_temp,
+        ''Custom'') }}'
   - if:
     - condition: template
       value_template: '{{ target_temp | int(0) < 100 or target_temp | int(0) > 250
@@ -911,22 +1006,31 @@
     at the target otherwise, so it gets through Focus and silent mode.
   triggers:
   - trigger: template
-    value_template: "{% set a = states.sensor.white_probe_time_remaining.attributes if states.sensor.white_probe_time_remaining else {} %}{{ a.get('active') and (a.get('phase') == 'done' or (a.get('pull_temp') is number and a.get('current_temp') is number and a.current_temp >= a.pull_temp)) }}"
+    value_template: '{% set a = states.sensor.white_probe_time_remaining.attributes
+      if states.sensor.white_probe_time_remaining else {} %}{{ a.get(''active'') and
+      (a.get(''phase'') == ''done'' or (a.get(''pull_temp'') is number and a.get(''current_temp'')
+      is number and a.current_temp >= a.pull_temp)) }}'
     id: white
   - trigger: template
-    value_template: "{% set a = states.sensor.black_probe_time_remaining.attributes if states.sensor.black_probe_time_remaining else {} %}{{ a.get('active') and (a.get('phase') == 'done' or (a.get('pull_temp') is number and a.get('current_temp') is number and a.current_temp >= a.pull_temp)) }}"
+    value_template: '{% set a = states.sensor.black_probe_time_remaining.attributes
+      if states.sensor.black_probe_time_remaining else {} %}{{ a.get(''active'') and
+      (a.get(''phase'') == ''done'' or (a.get(''pull_temp'') is number and a.get(''current_temp'')
+      is number and a.current_temp >= a.pull_temp)) }}'
     id: black
   conditions: []
   actions:
   - variables:
-      a: '{{ states[''sensor.'' ~ trigger.id ~ ''_probe_time_remaining''].attributes }}'
+      a: '{{ states[''sensor.'' ~ trigger.id ~ ''_probe_time_remaining''].attributes
+        }}'
       cur_f: '{{ (a.current_temp | float(0) * 1.8 + 32) | round(0) | int }}'
       target_f: '{{ (a.target_temp | float(0) * 1.8 + 32) | round(0) | int }}'
       done: '{{ a.phase == ''done'' }}'
   - action: notify.mobile_app_davids_iphone_17_pro
     data:
-      title: "{{ 'Meat is ready!' if done else 'Pull it off the heat' }}"
-      message: "{% if done %}{{ trigger.id | title }} probe hit {{ target_f }}°F.{% else %}{{ trigger.id | title }} probe is at {{ cur_f }}°F; carryover should take it to {{ target_f }}°F.{% endif %}"
+      title: '{{ ''Meat is ready!'' if done else ''Pull it off the heat'' }}'
+      message: '{% if done %}{{ trigger.id | title }} probe hit {{ target_f }}°F.{%
+        else %}{{ trigger.id | title }} probe is at {{ cur_f }}°F; carryover should
+        take it to {{ target_f }}°F.{% endif %}'
       data:
         tag: thermopro_{{ trigger.id }}_alert
         url: /thermopro-probes/{{ trigger.id }}
@@ -1378,7 +1482,7 @@
     value_template: >-
       {{ is_state('light.mud_room', 'on')
          and is_state('binary_sensor.mud_room_kiosk_motion', 'off')
-         and is_state('binary_sensor.presence_sensor_occupancy', 'off') }}
+         and is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'off') }}
     for:
       minutes: 30
   conditions: []

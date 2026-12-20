@@ -6,37 +6,32 @@
     "items": [
       {
         "id": "c9160d6a0c354cac923539e44a8edc82",
-        "url": "/hacsfiles/lovelace-auto-entities/auto-entities.js?hacstag=1677445841161",
+        "url": "/local/community/lovelace-auto-entities/auto-entities.js?v=1677445841161",
         "type": "module"
       },
       {
         "id": "81d147af873a4007ba15e5c5a5f1f1cf",
-        "url": "/hacsfiles/apexcharts-card/apexcharts-card.js?hacstag=331701152223",
+        "url": "/local/community/apexcharts-card/apexcharts-card.js?v=331701152-v3.2.0",
         "type": "module"
       },
       {
         "id": "a2217e379899434d9d2b2d2d94a45a9d",
-        "url": "/hacsfiles/lovelace-card-mod/card-mod.js?hacstag=190927524421",
+        "url": "/local/community/lovelace-card-mod/card-mod.js?v=190927524421",
         "type": "module"
       },
       {
         "id": "b5be0f4aad344757ac923986ff315625",
-        "url": "/hacsfiles/calendar-card-pro/calendar-card-pro.js?hacstag=939311749420",
+        "url": "/local/community/calendar-card-pro/calendar-card-pro.js?v=939311749-v7.0.0",
         "type": "module"
       },
       {
         "id": "599f58661d344781a0334e6bfa178434",
-        "url": "/hacsfiles/clock-weather-card/clock-weather-card.js?hacstag=522634019296",
-        "type": "module"
-      },
-      {
-        "id": "bab9b48f93c34ac797fa41d867370d43",
-        "url": "/hacsfiles/weather-radar-card/weather-radar-card.js?hacstag=487680971364",
+        "url": "/local/community/clock-weather-card/clock-weather-card.js?v=522634019-v3.2.1",
         "type": "module"
       },
       {
         "id": "d2bf85e5a1d74348971cfdeed36c7a0a",
-        "url": "/hacsfiles/flex-table-card/flex-table-card.js?hacstag=15629205815",
+        "url": "/local/community/flex-table-card/flex-table-card.js?v=15629205815",
         "type": "module"
       },
       {
@@ -45,18 +40,13 @@
         "type": "module"
       },
       {
-        "id": "e2f46a07012d41c0ac6af702748ba77a",
-        "url": "/hacsfiles/vehicle-status-card/vehicle-status-card.js?hacstag=8593716631261",
-        "type": "module"
-      },
-      {
         "id": "3bc0b1da774648d0ae50888cce5603a9",
-        "url": "/hacsfiles/lovelace-entity-progress-card/entity-progress-card.js?hacstag=908868522163",
+        "url": "/local/community/lovelace-entity-progress-card/entity-progress-card.js?v=908868522-1.6.4",
         "type": "module"
       },
       {
         "id": "03ddd17896864fedac53aeab87e8f9ce",
-        "url": "/bambu_lab/ha-bambulab-cards.js?v=0.6.54",
+        "url": "/bambu_lab/ha-bambulab-cards.js?v=1.0.6",
         "type": "module"
       },
       {
@@ -75,8 +65,13 @@
         "type": "module"
       },
       {
-        "id": "c00f2b42d7cc47df87a189e547bb1f27",
-        "url": "/houseplan_files/houseplan-card.js?v=1.79.0",
+        "id": "mazeconsole01",
+        "type": "module",
+        "url": "/local/maze/maze-console-card.js?v=20"
+      },
+      {
+        "id": "11e1b978edef49d681a06b8b61d5d0b5",
+        "url": "/probe_ability/probe-ability-card.js",
         "type": "module"
       }
     ]

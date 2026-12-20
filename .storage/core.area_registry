@@ -6,19 +6,6 @@
     "areas": [
       {
         "aliases": [],
-        "floor_id": "house",
-        "humidity_entity_id": null,
-        "icon": "mdi:home",
-        "id": "house",
-        "labels": [],
-        "name": "House",
-        "picture": null,
-        "temperature_entity_id": null,
-        "created_at": "2026-01-13T02:30:42.761942+00:00",
-        "modified_at": "2026-01-13T02:30:42.761945+00:00"
-      },
-      {
-        "aliases": [],
         "floor_id": "downstairs",
         "humidity_entity_id": "sensor.downstairs_thermostat_humidity",
         "icon": "mdi:home-floor-1",
@@ -91,9 +78,9 @@
         "labels": [],
         "name": "Kitchen",
         "picture": null,
-        "temperature_entity_id": null,
+        "temperature_entity_id": "sensor.kitchen_presence_sensor_device_temperature",
         "created_at": "2026-01-12T02:52:52.949793+00:00",
-        "modified_at": "2026-01-12T11:52:59.253833+00:00"
+        "modified_at": "2026-12-20T21:39:12.769533+00:00"
       },
       {
         "aliases": [],
@@ -133,6 +120,19 @@
         "temperature_entity_id": null,
         "created_at": "2026-01-12T05:33:29.306738+00:00",
         "modified_at": "2026-01-12T05:33:29.306740+00:00"
+      },
+      {
+        "aliases": [],
+        "floor_id": "house",
+        "humidity_entity_id": null,
+        "icon": "mdi:halloween",
+        "id": "haunted_house",
+        "labels": [],
+        "name": "Haunted House",
+        "picture": null,
+        "temperature_entity_id": null,
+        "created_at": "2026-10-05T01:02:18.697543+00:00",
+        "modified_at": "2026-12-19T00:33:37.329643+00:00"
       },
       {
         "aliases": [],
@@ -190,9 +190,9 @@
       },
       {
         "aliases": [
-          "Jake's Room",
+          "Jacob’s Room",
           "Jake's Bedroom",
-          "Jacob’s Room"
+          "Jake's Room"
         ],
         "floor_id": "upstairs",
         "humidity_entity_id": "sensor.jacobs_bedoom_sensor_humidity",
@@ -326,16 +326,16 @@
       },
       {
         "aliases": [],
-        "floor_id": "downstairs",
+        "floor_id": "house",
         "humidity_entity_id": null,
-        "icon": "mdi:halloween",
-        "id": "haunted_house",
+        "icon": "mdi:home",
+        "id": "house",
         "labels": [],
-        "name": "Haunted House",
+        "name": "House",
         "picture": null,
         "temperature_entity_id": null,
-        "created_at": "2026-10-05T01:02:18.697543+00:00",
-        "modified_at": "2026-10-05T01:02:18.697546+00:00"
+        "created_at": "2026-01-13T02:30:42.761942+00:00",
+        "modified_at": "2026-01-13T02:30:42.761945+00:00"
       }
     ]
   }

@@ -77,8 +77,8 @@ blueprint:
         duration:
           enable_second: true
 mode: parallel
-max: 25
-max_exceeded: silent
+max: 100
+max_exceeded: warning
 triggers:
 - trigger: state
   entity_id: !input chore_event
@@ -96,8 +96,9 @@ variables:
   profile: '{{ trigger.to_state.attributes.get(''profile'') }}'
   uid: '{{ trigger.to_state.attributes.get(''occurrence_id'') }}'
   points: '{{ trigger.to_state.attributes.get(''reward_points'') | int(0) }}'
-  undo_action: SKYLIGHT_UNDO_{{ uid }}_{{ now().timestamp() | round | int }}
-  tag: skylight_chore_{{ uid }}
+  run_id: '{{ now().timestamp() | round | int }}'
+  undo_action: SKYLIGHT_UNDO_{{ uid }}_{{ run_id }}
+  tag: skylight_chore_{{ uid }}_{{ run_id }}
   notify_action: notify.mobile_app_{{ device_attr(notify_device, 'name') | slugify
     }}
 actions:

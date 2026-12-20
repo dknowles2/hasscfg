@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.maze_control",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "title": "Springfield Scream",
+          "path": "maze",
+          "icon": "mdi:ghost",
+          "panel": true,
+          "cards": [
+            {
+              "type": "custom:maze-console-card",
+              "media_entity": "media_player.haunted_house_chromecast_2",
+              "overhead_entity": "light.garage_garage_overhead",
+              "master_entity": "switch.haunted_house",
+              "cameras": [
+                "camera.haunted_house_a",
+                "camera.haunted_house_b",
+                "camera.garage_camera"
+              ],
+              "campos": {
+                "camera.haunted_house_a": [
+                  38.9,
+                  256.2
+                ],
+                "camera.haunted_house_b": [
+                  37.4,
+                  467.5
+                ],
+                "camera.garage_camera": [
+                  583.6,
+                  98.6
+                ]
+              },
+              "camdir": {
+                "camera.haunted_house_a": 1,
+                "camera.haunted_house_b": 2,
+                "camera.garage_camera": 86
+              },
+              "zones": [
+                {
+                  "name": "Spider's Lair",
+                  "color": "#b16bff",
+                  "poly": [
+                    [
+                      569.2,
+                      250.1
+                    ],
+                    [
+                      342.4,
+                      247.7
+                    ],
+                    [
+                      343,
+                      129.9
+                    ],
+                    [
+                      703.5,
+                      128.6
+                    ],
+                    [
+                      703.7,
+                      293.3
+                    ],
+                    [
+                      568,
+                      293.9
+                    ]
+                  ],
+                  "props": [
+                    "spidey"
+                  ],
+                  "cameras": [
+                    "camera.garage_camera"
+                  ],
+                  "hold": 0,
+                  "camera_trigger": true
+                },
+                {
+                  "name": "Graveyard",
+                  "color": "#5fd3ff",
+                  "poly": [
+                    [
+                      57.3,
+                      126.1
+                    ],
+                    [
+                      337.5,
+                      128
+                    ],
+                    [
+                      338.6,
+                      245.7
+                    ],
+                    [
+                      290.2,
+                      246.4
+                    ],
+                    [
+                      292,
+                      401.8
+                    ],
+                    [
+                      57.2,
+                      402.6
+                    ]
+                  ],
+                  "label": [
+                    166.7,
+                    285.3
+                  ],
+                  "props": [
+                    "gourdo"
+                  ],
+                  "cameras": [
+                    "camera.haunted_house_a"
+                  ]
+                },
+                {
+                  "name": "The Crypt",
+                  "color": "#ffb340",
+                  "poly": [
+                    [
+                      292.7,
+                      261.7
+                    ],
+                    [
+                      294,
+                      403.4
+                    ],
+                    [
+                      417.6,
+                      403.3
+                    ],
+                    [
+                      420.7,
+                      486.8
+                    ],
+                    [
+                      553.6,
+                      490.2
+                    ],
+                    [
+                      552.8,
+                      261.6
+                    ]
+                  ],
+                  "label": [
+                    430.8,
+                    365
+                  ],
+                  "props": [
+                    "cryptkeeper"
+                  ],
+                  "cameras": []
+                },
+                {
+                  "name": "Stone Garden",
+                  "color": "#8bf04a",
+                  "poly": [
+                    [
+                      421.7,
+                      488.3
+                    ],
+                    [
+                      555.3,
+                      490.3
+                    ],
+                    [
+                      558,
+                      624.1
+                    ],
+                    [
+                      420.2,
+                      622.9
+                    ]
+                  ],
+                  "label": [
+                    475.6,
+                    601
+                  ],
+                  "props": [
+                    "medusa"
+                  ],
+                  "cameras": []
+                },
+                {
+                  "name": "Shock Hall",
+                  "color": "#ff5fd2",
+                  "poly": [
+                    [
+                      409.4,
+                      415.7
+                    ],
+                    [
+                      418.8,
+                      619.3
+                    ],
+                    [
+                      273.2,
+                      620.9
+                    ],
+                    [
+                      272.5,
+                      519.8
+                    ],
+                    [
+                      54.2,
+                      520.3
+                    ],
+                    [
+                      55.7,
+                      415.9
+                    ]
+                  ],
+                  "label": [
+                    269.1,
+                    441.1
+                  ],
+                  "props": [
+                    "sparky"
+                  ],
+                  "cameras": []
+                },
+                {
+                  "name": "Last Gasp",
+                  "color": "#7cf2c8",
+                  "poly": [
+                    [
+                      55.2,
+                      522.7
+                    ],
+                    [
+                      264.4,
+                      524
+                    ],
+                    [
+                      263.2,
+                      632.9
+                    ],
+                    [
+                      58.4,
+                      629.5
+                    ]
+                  ],
+                  "label": [
+                    120.6,
+                    568.3
+                  ],
+                  "props": [
+                    "aircannon"
+                  ],
+                  "cameras": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

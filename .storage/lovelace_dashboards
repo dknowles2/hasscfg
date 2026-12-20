@@ -10,7 +10,7 @@
         "title": "Map",
         "url_path": "map",
         "require_admin": false,
-        "show_in_sidebar": true,
+        "show_in_sidebar": false,
         "mode": "storage"
       },
       {
@@ -33,7 +33,7 @@
       },
       {
         "id": "dashboard_power",
-        "show_in_sidebar": true,
+        "show_in_sidebar": false,
         "icon": "mdi:lightning-bolt-outline",
         "title": "Power",
         "require_admin": false,
@@ -51,12 +51,21 @@
       },
       {
         "id": "jacob_chores",
-        "show_in_sidebar": true,
+        "show_in_sidebar": false,
         "icon": "mdi:checkbox-marked-circle-auto-outline",
         "title": "Jacob Chores",
         "require_admin": false,
         "mode": "storage",
         "url_path": "jacob-chores"
+      },
+      {
+        "id": "maze_control",
+        "url_path": "maze-control",
+        "title": "Springfield Scream",
+        "icon": "mdi:ghost",
+        "show_in_sidebar": false,
+        "require_admin": false,
+        "mode": "storage"
       },
       {
         "id": "dashboard_plants",

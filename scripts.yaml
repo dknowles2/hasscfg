@@ -425,3 +425,86 @@ acknowledge_flash:
   # restore to that.
   mode: queued
   max: 10
+
+# ===== Garage of Horrors maze scenes (added by Claude Code) =====
+maze_full_send:
+  alias: Maze — Full Send
+  icon: mdi:halloween
+  sequence:
+    - action: switch.turn_on
+      target:
+        entity_id:
+          - switch.spidey_prop_enabled
+          - switch.gourdo_prop_enabled
+          - switch.haunted_house_cryptkeeper_prop_enabled
+          - switch.medusa_prop_enabled
+          - switch.sparky_prop_enabled
+          - switch.air_cannon_prop_enabled
+
+maze_kid_friendly:
+  alias: Maze — Kid-Friendly
+  icon: mdi:teddy-bear
+  sequence:
+    - action: switch.turn_off
+      target:
+        entity_id:
+          - switch.spidey_prop_enabled
+          - switch.sparky_prop_enabled
+          - switch.air_cannon_prop_enabled
+    - action: switch.turn_on
+      target:
+        entity_id:
+          - switch.gourdo_prop_enabled
+          - switch.haunted_house_cryptkeeper_prop_enabled
+          - switch.medusa_prop_enabled
+
+maze_all_off:
+  alias: Maze — All Off
+  icon: mdi:weather-night
+  sequence:
+    - action: switch.turn_off
+      target:
+        entity_id:
+          - switch.spidey_prop_enabled
+          - switch.gourdo_prop_enabled
+          - switch.haunted_house_cryptkeeper_prop_enabled
+          - switch.medusa_prop_enabled
+          - switch.sparky_prop_enabled
+          - switch.air_cannon_prop_enabled
+          - switch.haunted_house_pukey
+
+maze_panic:
+  alias: Maze — Panic / House Lights
+  icon: mdi:alert-octagon
+  sequence:
+    - action: switch.turn_off
+      target:
+        entity_id:
+          - switch.spidey_prop_enabled
+          - switch.gourdo_prop_enabled
+          - switch.haunted_house_cryptkeeper_prop_enabled
+          - switch.medusa_prop_enabled
+          - switch.sparky_prop_enabled
+          - switch.air_cannon_prop_enabled
+    - action: light.turn_on
+      target:
+        entity_id: light.garage_garage_overhead
+      data:
+        brightness_pct: 100
+
+maze_resume:
+  alias: Maze — Resume Show
+  icon: mdi:play
+  sequence:
+    - action: light.turn_off
+      target:
+        entity_id: light.garage_garage_overhead
+    - action: switch.turn_on
+      target:
+        entity_id:
+          - switch.spidey_prop_enabled
+          - switch.gourdo_prop_enabled
+          - switch.haunted_house_cryptkeeper_prop_enabled
+          - switch.medusa_prop_enabled
+          - switch.sparky_prop_enabled
+          - switch.air_cannon_prop_enabled

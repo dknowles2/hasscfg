@@ -1,65 +1,67 @@
-"""Quirk for Aqara Presence Multi-Sensor FP300 lumi.sensor_occupy.agl8.
+# Docs / install guide (custom ZHA quirks + FP300 example):
+# https://meshstack.de/post/home-assistant/zha-custom-quirks/
+#
+# Upstream PR: https://github.com/zigpy/zha-device-handlers/pull/4504
+# Tracking issue: https://github.com/zigpy/zha-device-handlers/issues/4487
 
-Requires Home Assistant 2026.8.0 or later.
-"""
+"""Quirk for Aqara lumi.sensor_occupy.agl8."""
 
-import random
+import asyncio
+from typing import Any, Final
 
-from collections.abc import Iterator
-from typing import Any, Final, Literal
-
-from zha.application.helpers import safe_read, write_attributes_safe
-from zha.application.platforms import (
-    AttrConfig,
-    BaseEntity,
-    ClusterConfig,
-    ZclPlatformEntity,
-)
-from zha.application.platforms.number import BaseNumber
-from zha.application.platforms.number.const import NumberMode
-from zha.application.platforms.select import BaseSelectEntity, EnumSelectState
-from zhaquirks import CustomCluster, LocalDataCluster
-from zhaquirks.builder import (
+from zigpy import types as t
+from zigpy.quirks.v2 import QuirkBuilder, ReportingConfig
+from zigpy.quirks.v2.homeassistant import (
     PERCENTAGE,
-    BinarySensorDeviceClass,
     EntityType,
-    NumberDeviceClass,
-    QuirkBuilder,
-    ReportingConfig,
-    SensorDeviceClass,
-    SensorStateClass,
     UnitOfElectricPotential,
     UnitOfLength,
     UnitOfTemperature,
     UnitOfTime,
 )
-from zhaquirks.builder.device import QuirkV2Device
-from zigpy import types as t
-from zigpy.zcl import (
-    AttributeReadEvent,
-    AttributeReportedEvent,
-    AttributeWrittenEvent,
-    foundation,
-)
-from zigpy.zcl.clusters.general import PowerConfiguration
+from zigpy.quirks.v2.homeassistant.binary_sensor import BinarySensorDeviceClass
+from zigpy.quirks.v2.homeassistant.number import NumberDeviceClass
+from zigpy.quirks.v2.homeassistant.sensor import SensorDeviceClass, SensorStateClass
+from zigpy.typing import UNDEFINED, UndefinedType
+from zigpy.zcl import foundation
 from zigpy.zcl.foundation import BaseAttributeDefs, DataTypeId, ZCLAttributeDef
 
-AQARA_MFG_CODE: Final = 0x115F
+from zhaquirks import LocalDataCluster
+from zhaquirks.xiaomi import (
+    BATTERY_PERCENTAGE_REMAINING_ATTRIBUTE,
+    BATTERY_VOLTAGE_MV,
+    XiaomiAqaraE1Cluster,
+    XiaomiPowerConfiguration,
+)
+
+# Manufacturer-specific attribute keys present in the non-standard AQARA payloads
+AQARA_MANUFACTURER_CODE: Final = 0x115F
+MANU_ATTR_BATTERY_VOLTAGE: Final = "0xff01-23"
+MANU_ATTR_BATTERY_PERCENT: Final = "0xff01-24"  # unused, keep for future
 
 
-class PresenceSensitivity(t.enum8):
+#
+# Enums matching Zigbee2MQTT converter semantics
+#
+class MotionSensitivity(t.enum8):
+    """Presence / motion sensitivity."""
+
     Low = 1
     Medium = 2
     High = 3
 
 
 class PresenceDetectionMode(t.enum8):
-    PIR_and_mmWave = 0
-    mmWave_only = 1
-    PIR_only = 2
+    """Which sensors are used for presence."""
+
+    Both = 0
+    Only_mmWave = 1
+    Only_PIR = 2
 
 
 class SamplingFrequency(t.enum8):
+    """Sampling frequency values for temperature/humidity and illuminance."""
+
     Off = 0
     Low = 1
     Medium = 2
@@ -68,585 +70,508 @@ class SamplingFrequency(t.enum8):
 
 
 class ReportMode(t.enum8):
+    """Reporting mode for temp/humidity/illuminance in custom mode."""
+
     Threshold = 1
     Interval = 2
     Threshold_and_interval = 3
 
 
-class AqaraFP300LifelineCluster(LocalDataCluster):
-    """Values decoded from the Aqara lifeline."""
+class FP300PowerConfigurationVoltage(XiaomiPowerConfiguration):
+    """Battery level based on voltage."""
 
-    cluster_id = 0xFC02
-    ep_attribute = "aqara_fp300_lifeline"
+    MIN_VOLTS_MV = 2800
+    MAX_VOLTS_MV = 3000
 
-    class AttributeDefs(BaseAttributeDefs):
-        """Attribute definitions."""
+    def battery_reported(self, voltage_mv: int) -> None:
+        """Update voltage and derived battery percentage from a mV report."""
+        self._update_attribute(self.BATTERY_VOLTAGE_ATTR, round(voltage_mv / 1000, 3))
+        self._update_battery_percentage(voltage_mv)
 
-        battery_percentage: Final = ZCLAttributeDef(
-            id=0x0000,
-            type=t.uint8_t,
-            manufacturer_code=None,
-        )
-        battery_voltage: Final = ZCLAttributeDef(
-            id=0x0001,
-            type=t.Single,
-            manufacturer_code=None,
-        )
-
-    _VALID_ATTRIBUTES: set[int] = {
-        AttributeDefs.battery_percentage.id,
-        AttributeDefs.battery_voltage.id,
-    }
+    def battery_percent_reported(self, battery_percent: int) -> None:
+        """Ignore buggy percentage reports from device."""
+        pass
 
 
-class AqaraFP300ManufacturerCluster(CustomCluster):
+class AqaraFP300ManuCluster(XiaomiAqaraE1Cluster):
     """Aqara FP300 manufacturer cluster."""
 
     cluster_id = 0xFCC0
-    ep_attribute = "aqara_fp300_manufacturer"
-
-    BATTERY_VOLTAGE_TAG: Final = 0x17
-    BATTERY_PERCENTAGE_TAG: Final = 0x18
+    ep_attribute = "aqara_fp300_manu"
 
     class AttributeDefs(BaseAttributeDefs):
-        """Attribute definitions."""
+        """Attribute definitions for Aqara FP300 manu cluster."""
 
+        #
+        # Presence / motion
+        #
         presence: Final = ZCLAttributeDef(
             id=0x0142,
             type=t.Bool,
             zcl_type=DataTypeId.uint8,
             access="rp",
-            manufacturer_code=AQARA_MFG_CODE,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
-        presence_detection_mode: Final = ZCLAttributeDef(
-            id=0x0199,
-            type=PresenceDetectionMode,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        absence_delay: Final = ZCLAttributeDef(
-            id=0x0197,
-            type=t.uint32_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        presence_sensitivity: Final = ZCLAttributeDef(
-            id=0x010C,
-            type=PresenceSensitivity,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        pir_detection_interval: Final = ZCLAttributeDef(
-            id=0x014F,
-            type=t.uint16_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        ai_interference_source_self_identification: Final = ZCLAttributeDef(
-            id=0x015E,
-            type=t.uint8_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        ai_adaptive_sensitivity: Final = ZCLAttributeDef(
-            id=0x015D,
-            type=t.uint8_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        light_report_threshold: Final = ZCLAttributeDef(
-            id=0x0195,
-            type=t.uint16_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        light_sampling: Final = ZCLAttributeDef(
-            id=0x0192,
-            type=SamplingFrequency,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        light_report_mode: Final = ZCLAttributeDef(
-            id=0x0196,
-            type=ReportMode,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        light_sampling_period: Final = ZCLAttributeDef(
-            id=0x0193,
-            type=t.uint32_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        light_report_interval: Final = ZCLAttributeDef(
-            id=0x0194,
-            type=t.uint32_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        humidity_report_mode: Final = ZCLAttributeDef(
-            id=0x016C,
-            type=ReportMode,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        temperature_report_threshold: Final = ZCLAttributeDef(
-            id=0x0164,
-            type=t.uint16_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        temp_humidity_sampling: Final = ZCLAttributeDef(
-            id=0x0170,
-            type=SamplingFrequency,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        humidity_report_interval: Final = ZCLAttributeDef(
-            id=0x016A,
-            type=t.uint32_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        temp_humidity_sampling_period: Final = ZCLAttributeDef(
-            id=0x0162,
-            type=t.uint32_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        temperature_report_interval: Final = ZCLAttributeDef(
-            id=0x0163,
-            type=t.uint32_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        humidity_report_threshold: Final = ZCLAttributeDef(
-            id=0x016B,
-            type=t.uint16_t,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        temperature_report_mode: Final = ZCLAttributeDef(
-            id=0x0165,
-            type=ReportMode,
-            zcl_type=DataTypeId.uint8,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        led_indicator_off_schedule: Final = ZCLAttributeDef(
-            id=0x0203,
-            type=t.Bool,
-            access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        ai_spatial_learning: Final = ZCLAttributeDef(
-            id=0x0157,
-            type=t.uint8_t,
-            access="w",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        restart_device: Final = ZCLAttributeDef(
-            id=0x00E8,
-            type=t.Bool,
-            access="w",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        target_distance: Final = ZCLAttributeDef(
-            id=0x015F,
-            type=t.uint32_t,
-            access="rp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        track_target_distance: Final = ZCLAttributeDef(
-            id=0x0198,
-            type=t.uint8_t,
-            access="w",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
+
         pir_detection: Final = ZCLAttributeDef(
             id=0x014D,
             type=t.Bool,
             zcl_type=DataTypeId.uint8,
             access="rp",
-            manufacturer_code=AQARA_MFG_CODE,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
-        init_token: Final = ZCLAttributeDef(
-            id=0x00FF,
-            type=t.LVBytes,
-            access="w",
-            manufacturer_code=AQARA_MFG_CODE,
+
+        motion_sensitivity: Final = ZCLAttributeDef(
+            id=0x010C,
+            type=MotionSensitivity,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
+
+        absence_delay_timer: Final = ZCLAttributeDef(
+            id=0x0197,
+            type=t.uint32_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        pir_detection_interval: Final = ZCLAttributeDef(
+            id=0x014F,
+            type=t.uint16_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        presence_detection_options: Final = ZCLAttributeDef(
+            id=0x0199,
+            type=PresenceDetectionMode,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
         detection_range_raw: Final = ZCLAttributeDef(
             id=0x019A,
             type=t.LVBytes,
             access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
-        led_indicator_off_times_raw: Final = ZCLAttributeDef(
+
+        #
+        # AI helpers
+        #
+        ai_interference_source_selfidentification: Final = ZCLAttributeDef(
+            id=0x015E,
+            type=t.uint8_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        ai_sensitivity_adaptive: Final = ZCLAttributeDef(
+            id=0x015D,
+            type=t.uint8_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        #
+        # Target distance / tracking
+        #
+        target_distance: Final = ZCLAttributeDef(
+            id=0x015F,
+            type=t.uint32_t,
+            access="rp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        track_target_distance: Final = ZCLAttributeDef(
+            id=0x0198,
+            type=t.uint8_t,
+            access="w",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        #
+        # Temp/humidity sampling + reporting
+        #
+        temp_humidity_sampling: Final = ZCLAttributeDef(
+            id=0x0170,
+            type=SamplingFrequency,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        temp_humidity_sampling_period: Final = ZCLAttributeDef(
+            id=0x0162,
+            type=t.uint32_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        temp_reporting_interval: Final = ZCLAttributeDef(
+            id=0x0163,
+            type=t.uint32_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        temp_reporting_threshold: Final = ZCLAttributeDef(
+            id=0x0164,
+            type=t.uint16_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        temp_reporting_mode: Final = ZCLAttributeDef(
+            id=0x0165,
+            type=ReportMode,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        humidity_reporting_interval: Final = ZCLAttributeDef(
+            id=0x016A,
+            type=t.uint32_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        humidity_reporting_threshold: Final = ZCLAttributeDef(
+            id=0x016B,
+            type=t.uint16_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        humidity_reporting_mode: Final = ZCLAttributeDef(
+            id=0x016C,
+            type=ReportMode,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        #
+        # Illuminance sampling + reporting
+        #
+        light_sampling: Final = ZCLAttributeDef(
+            id=0x0192,
+            type=SamplingFrequency,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        light_sampling_period: Final = ZCLAttributeDef(
+            id=0x0193,
+            type=t.uint32_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        light_reporting_interval: Final = ZCLAttributeDef(
+            id=0x0194,
+            type=t.uint32_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        light_reporting_threshold: Final = ZCLAttributeDef(
+            id=0x0195,
+            type=t.uint16_t,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        light_reporting_mode: Final = ZCLAttributeDef(
+            id=0x0196,
+            type=ReportMode,
+            zcl_type=DataTypeId.uint8,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+
+        #
+        # LED behavior
+        #
+        led_disabled_night: Final = ZCLAttributeDef(
+            id=0x0203,
+            type=t.Bool,
+            access="rwp",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+        led_schedule_time_raw: Final = ZCLAttributeDef(
             id=0x023E,
             type=t.uint32_t,
             access="rwp",
-            manufacturer_code=AQARA_MFG_CODE,
-        )
-        aqara_lifeline: Final = ZCLAttributeDef(
-            id=0x00F7,
-            type=t.LVBytes,
-            access="rp",
-            manufacturer_code=AQARA_MFG_CODE,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Initialize the FP300 manufacturer cluster."""
-        super().__init__(*args, **kwargs)
-        self.on_event(
-            AttributeReportedEvent.event_type,
-            self._handle_attribute_event,
+        #
+        # Spatial learning / restart (FP1E-style maintenance actions)
+        #
+        spatial_learning: Final = ZCLAttributeDef(
+            id=0x0157,
+            type=t.uint8_t,
+            access="w",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
 
-    def _handle_attribute_event(
-        self,
-        event: AttributeReportedEvent,
-    ) -> None:
-        """Handle the Aqara lifeline attribute."""
-        if event.attribute_id == self.AttributeDefs.aqara_lifeline.id:
-            values = self._parse_lifeline_report(event.value)
-            lifeline_cluster = self.endpoint.aqara_fp300_lifeline
+        restart_device: Final = ZCLAttributeDef(
+            id=0x00E8,
+            type=t.Bool,
+            access="w",
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
 
-            if self.BATTERY_PERCENTAGE_TAG in values:
-                lifeline_cluster.update_attribute(
-                    AqaraFP300LifelineCluster.AttributeDefs.battery_percentage.id,
-                    values[self.BATTERY_PERCENTAGE_TAG],
-                )
+    def _parse_aqara_attributes(self, value: Any) -> dict[str, Any]:
+        """Parse Aqara TLV data and remap FP300 battery keys."""
+        attributes = super()._parse_aqara_attributes(value)
 
-            if self.BATTERY_VOLTAGE_TAG in values:
-                lifeline_cluster.update_attribute(
-                    AqaraFP300LifelineCluster.AttributeDefs.battery_voltage.id,
-                    values[self.BATTERY_VOLTAGE_TAG] / 1000,
-                )
+        if MANU_ATTR_BATTERY_VOLTAGE in attributes:
+            attributes[BATTERY_VOLTAGE_MV] = attributes.pop(MANU_ATTR_BATTERY_VOLTAGE)
 
-    def _parse_lifeline_report(self, data: bytes) -> dict[int, Any]:
-        """Parse FP300 lifeline report."""
-        values: dict[int, Any] = {}
+        if MANU_ATTR_BATTERY_PERCENT in attributes:
+            attributes[BATTERY_PERCENTAGE_REMAINING_ATTRIBUTE] = attributes.pop(
+                MANU_ATTR_BATTERY_PERCENT
+            )
 
-        while len(data) >= 2:
-            tag = data[0]
+        return attributes
 
+    def _update_attribute(self, attrid: int, value: Any) -> None:
+        """Forward raw mirror attributes to local helper clusters and update cache."""
+        if attrid == self.AttributeDefs.detection_range_raw.id:
+            self.endpoint.fp300_detection_range.apply_raw(value)
+        elif attrid == self.AttributeDefs.led_schedule_time_raw.id:
+            self.endpoint.fp300_led_schedule.apply_raw(value)
+
+        return super()._update_attribute(attrid, value)
+
+    async def bind(self):
+        """Bind this cluster and request initial raw attributes from the device."""
+        result = await super().bind()
+
+        # Initial sync for attrs not sent on join
+        for attr_id in (
+            self.AttributeDefs.detection_range_raw.id,
+            self.AttributeDefs.led_schedule_time_raw.id,
+        ):
             try:
-                typed_value, data = foundation.TypeValue.deserialize(data[1:])
-            except (KeyError, ValueError):
-                self.debug(
-                    "Failed to deserialize FP300 lifeline tag 0x%02X from %r",
-                    tag,
-                    data,
+                await self.read_attributes(
+                    [attr_id],
+                    allow_cache=False,
+                    manufacturer=AQARA_MANUFACTURER_CODE,
                 )
-                return values
+            except Exception as exc:
+                self.debug("Failed to read attr 0x%04X: %r", attr_id, exc)
 
-            values[tag] = typed_value.value
-
-        return values
-
-    @staticmethod
-    def _generate_init_token() -> t.LVBytes:
-        """Generate Aqara-style 16-byte BCD-like init token."""
-        token = bytearray()
-
-        for _ in range(16):
-            high_decimal = random.randrange(10)
-            low_decimal = random.randrange(10)
-            token.append((high_decimal << 4) | low_decimal)
-
-        return t.LVBytes(bytes(token))
-
-    async def apply_custom_configuration(
-        self,
-        *args: Any,
-        **kwargs: Any,
-    ) -> None:
-        """Apply FP300 custom configuration."""
-        # 0x00FF is accepted by FP300, possibly part of Aqara init,
-        # but no proven functional effect yet.
-        try:
-            await self.write_attributes(
-                {
-                    self.AttributeDefs.init_token: self._generate_init_token(),
-                },
-            )
-        except Exception as exc:
-            self.debug("Failed to write init token: %r", exc)
+        return result
 
 
-class FP300DetectionRangeNumber(BaseNumber, ZclPlatformEntity):
-    """Detection range number backed directly by detection_range_raw."""
+class FP300DetectionRangeCluster(LocalDataCluster):
+    """Virtual cluster for detection range."""
 
-    _attribute_name = (
-        AqaraFP300ManufacturerCluster.AttributeDefs.detection_range_raw.name
-    )
-    _attr_native_min_value: float = 0.0
-    _attr_native_max_value: float = 6.0
-    _attr_native_step: float = 0.25
-    _attr_native_unit_of_measurement = UnitOfLength.METERS
-    _attr_device_class = NumberDeviceClass.DISTANCE
-    _attr_mode = NumberMode.SLIDER
+    cluster_id = 0xFCF0
+    ep_attribute = "fp300_detection_range"
 
-    _server_cluster_config = {
-        AqaraFP300ManufacturerCluster.cluster_id: ClusterConfig(
-            attributes={
-                AqaraFP300ManufacturerCluster.AttributeDefs.detection_range_raw: (
-                    AttrConfig(read_on_startup=False)
-                ),
-            },
-        ),
-    }
+    _PREFIX_VALUE: Final = 0x0300
+    _PREFIX_BYTES: Final = _PREFIX_VALUE.to_bytes(2, "little")
+    _FULL_MASK: Final = (1 << 24) - 1
+    _SEGMENT_MASK: Final = (1 << 4) - 1
+    _MASK_OFFSET: Final = 2
+    _RAW_ATTR_ID: Final = AqaraFP300ManuCluster.AttributeDefs.detection_range_raw.id
 
-    def on_add(self) -> None:
-        """Run when entity is added."""
-        super().on_add()
-
-        for event_type in (
-            AttributeReadEvent,
-            AttributeReportedEvent,
-            AttributeWrittenEvent,
-        ):
-            self._on_remove_callbacks.append(
-                self._cluster.on_event(
-                    event_type.event_type,
-                    self.handle_attribute_updated,
-                )
-            )
-
-    def handle_attribute_updated(
-        self,
-        event: AttributeReadEvent | AttributeReportedEvent | AttributeWrittenEvent,
-    ) -> None:
-        """Handle detection_range_raw value updates."""
-        if event.attribute_name == self._attribute_name:
-            self.maybe_emit_state_changed_event()
-
-    @classmethod
-    def _decode(cls, raw: bytes) -> float | None:
-        """Decode raw detection range value into meters."""
-        if len(raw) == 5:
-            mask = int.from_bytes(raw[2:5], "little")
-            return mask.bit_length() * cls._attr_native_step
-    
-        return None
-
-    @classmethod
-    def _encode(cls, value: float) -> t.LVBytes:
-        """Encode detection range in meters into raw value."""
-        max_steps = round(cls._attr_native_max_value / cls._attr_native_step)
-        steps = max(0, min(max_steps, round(value / cls._attr_native_step)))
-        mask = (1 << steps) - 1
-
-        return t.LVBytes(b"\x00\x03" + mask.to_bytes(3, "little"))
-
-    @property
-    def native_value(self) -> float | None:
-        """Return detection range in meters."""
-        raw = self._cluster.get(self._attribute_name)
-
-        if raw is None:
-            return None
-
-        return self._decode(bytes(raw))
-
-    async def async_set_native_value(self, value: float) -> None:
-        """Write detection range through detection_range_raw."""
-        await write_attributes_safe(
-            self._cluster,
-            {self._attribute_name: self._encode(value)},
+    class AttributeDefs(BaseAttributeDefs):
+        range_0_1m: Final = ZCLAttributeDef(
+            id=0x0000,
+            type=t.Bool,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
-        self.maybe_emit_state_changed_event()
-
-    async def async_update(self) -> None:
-        """Read detection_range_raw from the device."""
-        await safe_read(
-            self._cluster,
-            [self._attribute_name],
-            allow_cache=False,
-            only_cache=False,
+        range_1_2m: Final = ZCLAttributeDef(
+            id=0x0001,
+            type=t.Bool,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
-        self.maybe_emit_state_changed_event()
+        range_2_3m: Final = ZCLAttributeDef(
+            id=0x0002,
+            type=t.Bool,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+        range_3_4m: Final = ZCLAttributeDef(
+            id=0x0003,
+            type=t.Bool,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+        range_4_5m: Final = ZCLAttributeDef(
+            id=0x0004,
+            type=t.Bool,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
+        range_5_6m: Final = ZCLAttributeDef(
+            id=0x0005,
+            type=t.Bool,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
+        )
 
-
-class FP300LedIndicatorOffTimeSelect(BaseSelectEntity, ZclPlatformEntity):
-    """LED trigger indicator off time select backed by led_indicator_off_times_raw."""
-
-    _attribute_name = (
-        AqaraFP300ManufacturerCluster.AttributeDefs.led_indicator_off_times_raw.name
+    _SEGMENTS: Final = (
+        (AttributeDefs.range_0_1m.id, 0),
+        (AttributeDefs.range_1_2m.id, 4),
+        (AttributeDefs.range_2_3m.id, 8),
+        (AttributeDefs.range_3_4m.id, 12),
+        (AttributeDefs.range_4_5m.id, 16),
+        (AttributeDefs.range_5_6m.id, 20),
     )
-    _attr_options = [f"{hour:02d}:00" for hour in range(24)]
 
-    _server_cluster_config = {
-        AqaraFP300ManufacturerCluster.cluster_id: ClusterConfig(
-            attributes={
-                AqaraFP300ManufacturerCluster.AttributeDefs.led_indicator_off_times_raw: (
-                    AttrConfig(read_on_startup=False)
-                ),
-            },
-        ),
-    }
+    _SHIFT_BY_ID: Final = dict(_SEGMENTS)
 
-    def __init__(
-        self,
-        *args: Any,
-        time_field: Literal["start", "end"],
-        **kwargs: Any,
-    ) -> None:
-        """Initialize the LED trigger indicator off time select."""
+    def __init__(self, *args, **kwargs):
+        """Initialize the cluster and create a write lock."""
         super().__init__(*args, **kwargs)
-        self._time_field = time_field
+        # Prevent overlapping writes
+        self._write_mutex = asyncio.Lock()
 
-    def on_add(self) -> None:
-        """Run when entity is added."""
-        super().on_add()
-
-        for event_type in (
-            AttributeReadEvent,
-            AttributeReportedEvent,
-            AttributeWrittenEvent,
-        ):
-            self._on_remove_callbacks.append(
-                self._cluster.on_event(
-                    event_type.event_type,
-                    self.handle_attribute_updated,
-                )
-            )
-
-    def handle_attribute_updated(
-        self,
-        event: AttributeReadEvent | AttributeReportedEvent | AttributeWrittenEvent,
-    ) -> None:
-        """Handle led_indicator_off_times_raw value updates."""
-        if event.attribute_name == self._attribute_name:
-            self.maybe_emit_state_changed_event()
-
-    def restore_external_state_attributes(
-        self,
-        *,
-        state: str,
-    ) -> None:
-        """Do not restore select state outside the ZCL cache."""
-
-    @property
-    def state(self) -> EnumSelectState:
-        """Return the state of the select."""
-        return EnumSelectState(
-            **super().state.__dict__,
-            enum="FP300LedIndicatorOffTime",
-            options=self.options,
-        )
-
-    @staticmethod
-    def _decode(raw: int) -> tuple[int, int]:
-        """Decode raw LED trigger indicator off time into start and end hours."""
-        return raw & 0xFF, (raw >> 16) & 0xFF
-
-    @staticmethod
-    def _encode(start: int, end: int) -> int:
-        """Encode start and end hours with both minute fields set to 00."""
-        return start | (end << 16)
-
-    @property
-    def current_option(self) -> str | None:
-        """Return this LED trigger indicator off time as a select option."""
-        raw = self._cluster.get(self._attribute_name)
-
-        if raw is None:
-            return None
-
-        start, end = self._decode(raw)
-        hour = start if self._time_field == "start" else end
-
-        if 0 <= hour < len(self.options):
-            return self.options[hour]
-
-        return None
-
-    async def async_select_option(self, option: str) -> None:
-        """Write this LED trigger indicator off time through the raw attribute."""
-        raw = self._cluster.get(self._attribute_name)
-
-        if raw is None:
+    def apply_raw(self, raw: bytes) -> None:
+        """Decode the raw payload and update local range switch attributes."""
+        raw = bytes(raw)
+        if len(raw) != 5:
+            self.debug("Invalid detection_range_raw length: %d", len(raw))
             return
 
-        hour = self.options.index(option)
-        start, end = self._decode(raw)
+        mask = self._unpack_mask(raw)
+        for attr_id, shift in self._SEGMENTS:
+            self._update_attribute(attr_id, bool(mask & (self._SEGMENT_MASK << shift)))
 
-        if self._time_field == "start":
-            start = hour
-        else:
-            end = hour
+    def _unpack_mask(self, raw: bytes) -> int:
+        """Return the 24-bit detection mask extracted from the raw payload."""
+        return int.from_bytes(raw[self._MASK_OFFSET : self._MASK_OFFSET + 3], "little")
 
-        await write_attributes_safe(
-            self._cluster,
-            {self._attribute_name: self._encode(start, end)},
+    async def write_attributes(
+        self,
+        attributes: dict[str | int | foundation.ZCLAttributeDef, Any],
+        manufacturer: int | UndefinedType | None = UNDEFINED,
+        **kwargs,
+    ) -> list[list[foundation.WriteAttributesStatusRecord]]:
+        """Merge incoming range changes into the mask and write the raw attribute."""
+        async with self._write_mutex:
+            resolved = {
+                self.find_attribute(attr).id: value
+                for attr, value in attributes.items()
+            }
+
+            raw = self.endpoint.aqara_fp300_manu.get(self._RAW_ATTR_ID)
+
+            mask = self._FULL_MASK
+            if raw is not None:
+                raw = bytes(raw)
+                if len(raw) == 5:
+                    mask = self._unpack_mask(raw)
+
+            for attr_id, value in resolved.items():
+                shift = self._SHIFT_BY_ID[attr_id]
+
+                mask &= ~(self._SEGMENT_MASK << shift)
+                if value:
+                    mask |= self._SEGMENT_MASK << shift
+
+            new_raw = t.LVBytes(self._PREFIX_BYTES + mask.to_bytes(3, "little"))
+
+            return await self.endpoint.aqara_fp300_manu.write_attributes(
+                {self._RAW_ATTR_ID: new_raw},
+                manufacturer=AQARA_MANUFACTURER_CODE,
+                **kwargs,
+            )
+
+
+class FP300LedScheduleCluster(LocalDataCluster):
+    """Virtual cluster for LED schedule."""
+
+    cluster_id = 0xFCF1
+    ep_attribute = "fp300_led_schedule"
+
+    #  Fallback when cache is empty before first successful read (21:00 to 09:00)
+    _DEFAULT_SCHEDULE: Final = 0x00090015
+    # Raw attr on ManuCluster
+    _RAW_ATTR: Final = AqaraFP300ManuCluster.AttributeDefs.led_schedule_time_raw.id
+
+    class AttributeDefs(BaseAttributeDefs):
+        """Attribute definitions for LED schedule helper values."""
+
+        led_off_schedule_start_hour: Final = ZCLAttributeDef(
+            id=0x0000,
+            type=t.uint8_t,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
-        self.maybe_emit_state_changed_event()
-
-
-class AqaraFP300Device(QuirkV2Device):
-    """Aqara FP300 QuirkBuilder device with direct raw-backed entities."""
-
-    def discover_entities(self) -> Iterator[BaseEntity]:
-        """Yield QuirkBuilder entities and direct raw-backed FP300 entities."""
-        yield from super().discover_entities()
-
-        endpoint = self.endpoints[1]
-        cluster = endpoint.zigpy_endpoint.in_clusters[
-            AqaraFP300ManufacturerCluster.cluster_id
-        ]
-
-        yield FP300DetectionRangeNumber(
-            endpoint=endpoint,
-            device=self,
-            cluster=cluster,
-            entity_type=EntityType.CONFIG,
-            unique_id_suffix="detection_range",
-            translation_key="detection_range",
-            fallback_name="Detection range",
-        )
-        yield FP300LedIndicatorOffTimeSelect(
-            endpoint=endpoint,
-            device=self,
-            cluster=cluster,
-            entity_type=EntityType.CONFIG,
-            unique_id_suffix="led_indicator_off_start_time",
-            translation_key="led_trigger_indicator_off_start_time",
-            fallback_name="LED trigger indicator off start time",
-            time_field="start",
-        )
-        yield FP300LedIndicatorOffTimeSelect(
-            endpoint=endpoint,
-            device=self,
-            cluster=cluster,
-            entity_type=EntityType.CONFIG,
-            unique_id_suffix="led_indicator_off_end_time",
-            translation_key="led_trigger_indicator_off_end_time",
-            fallback_name="LED trigger indicator off end time",
-            time_field="end",
+        led_off_schedule_end_hour: Final = ZCLAttributeDef(
+            id=0x0001,
+            type=t.uint8_t,
+            manufacturer_code=AQARA_MANUFACTURER_CODE,
         )
 
+    def __init__(self, *args, **kwargs):
+        """Initialize the cluster and create a write lock."""
+        super().__init__(*args, **kwargs)
+        # Prevent overlapping writes
+        self._write_mutex = asyncio.Lock()
 
-(
+    def apply_raw(self, raw: int) -> None:
+        """Split packed schedule data and update start/end hour attributes."""
+        start = raw & 0xFF
+        end = (raw >> 16) & 0xFF
+
+        self._update_attribute(self.AttributeDefs.led_off_schedule_start_hour.id, start)
+        self._update_attribute(self.AttributeDefs.led_off_schedule_end_hour.id, end)
+
+    async def write_attributes(
+        self,
+        attributes: dict[str | int | foundation.ZCLAttributeDef, Any],
+        manufacturer: int | UndefinedType | None = UNDEFINED,
+        **kwargs,
+    ) -> list[list[foundation.WriteAttributesStatusRecord]]:
+        """Apply updated start/end values and write packed schedule back to device."""
+        async with self._write_mutex:
+            manu = self.endpoint.aqara_fp300_manu
+
+            current = manu.get(self._RAW_ATTR)
+            if current is None:
+                current = self._DEFAULT_SCHEDULE
+            start = current & 0xFF
+            end = (current >> 16) & 0xFF
+
+            for attr, value in attributes.items():
+                attr_id = self.find_attribute(attr).id
+                if attr_id == self.AttributeDefs.led_off_schedule_start_hour.id:
+                    start = int(value)
+                elif attr_id == self.AttributeDefs.led_off_schedule_end_hour.id:
+                    end = int(value)
+
+            new_raw = start | (end << 16)
+
+            return await manu.write_attributes(
+                {self._RAW_ATTR: new_raw},
+                manufacturer=AQARA_MANUFACTURER_CODE,
+                **kwargs,
+            )
+
+
+#
+# QuirkBuilder definition
+#
+FP300_QUIRK = (
     QuirkBuilder("Aqara", "lumi.sensor_occupy.agl8")
-    .friendly_name(manufacturer="Aqara", model="Presence Multi-Sensor FP300")
-    .zha_device_class(AqaraFP300Device)
-    .replaces(AqaraFP300ManufacturerCluster)
-    .removes(PowerConfiguration.cluster_id)
-    .adds(AqaraFP300LifelineCluster)
+    .friendly_name(manufacturer="Aqara", model="Presence Sensor FP300")
+    .replaces(AqaraFP300ManuCluster)
+    .replaces(FP300PowerConfigurationVoltage)
+    .adds(FP300DetectionRangeCluster)
+    .adds(FP300LedScheduleCluster)
+    # Main occupancy entity (mmWave)
     .binary_sensor(
-        attribute_name="presence",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.presence.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=BinarySensorDeviceClass.OCCUPANCY,
         entity_type=EntityType.STANDARD,
-        primary=True,
         reporting_config=ReportingConfig(
             min_interval=0,
             max_interval=900,
@@ -655,35 +580,87 @@ class AqaraFP300Device(QuirkV2Device):
         translation_key="occupancy",
         fallback_name="Occupancy",
     )
+    # Diagnostic PIR detection
+    .binary_sensor(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.pir_detection.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        device_class=BinarySensorDeviceClass.MOTION,
+        reporting_config=ReportingConfig(
+            min_interval=0,
+            max_interval=900,
+            reportable_change=1,
+        ),
+        entity_type=EntityType.DIAGNOSTIC,
+        initially_disabled=True,
+        translation_key="pir_detection",
+        fallback_name="PIR detection",
+    )
+    # Target distance (from fp1eTargetDistance)
+    .sensor(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.target_distance.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.MEASUREMENT,
+        unit=UnitOfLength.METERS,
+        multiplier=0.01,
+        entity_type=EntityType.DIAGNOSTIC,
+        translation_key="target_distance",
+        fallback_name="Target distance",
+    )
+    .sensor(
+        attribute_name="battery_voltage",
+        cluster_id=FP300PowerConfigurationVoltage.cluster_id,
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        unit=UnitOfElectricPotential.VOLT,
+        entity_type=EntityType.DIAGNOSTIC,
+        initially_disabled=True,
+        translation_key="battery_voltage",
+        fallback_name="Battery voltage",
+    )
+    # Button: start tracking current target distance
+    .write_attr_button(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.track_target_distance.name,
+        attribute_value=1,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.DIAGNOSTIC,
+        translation_key="track_target_distance",
+        fallback_name="Track target distance",
+    )
+    # Motion / presence config
     .enum(
-        attribute_name="presence_detection_mode",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.motion_sensitivity.name,
+        enum_class=MotionSensitivity,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="motion_sensitivity",
+        fallback_name="Motion sensitivity",
+    )
+    .enum(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.presence_detection_options.name,
         enum_class=PresenceDetectionMode,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="presence_detection_mode",
-        fallback_name="Presence detection mode",
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="presence_detection_options",
+        fallback_name="Presence detection options",
     )
     .number(
-        attribute_name="absence_delay",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.absence_delay_timer.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.DURATION,
-        min_value=1,
+        entity_type=EntityType.CONFIG,
+        min_value=10,
         max_value=300,
-        step=1,
+        step=5,
         unit=UnitOfTime.SECONDS,
-        translation_key="absence_delay",
-        fallback_name="Absence delay",
-    )
-    .enum(
-        attribute_name="presence_sensitivity",
-        enum_class=PresenceSensitivity,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="presence_sensitivity",
-        fallback_name="Presence sensitivity",
+        translation_key="absence_delay_timer",
+        fallback_name="Absence delay timer",
     )
     .number(
-        attribute_name="pir_detection_interval",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.pir_detection_interval.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.DURATION,
+        entity_type=EntityType.CONFIG,
         min_value=2,
         max_value=300,
         step=1,
@@ -691,221 +668,270 @@ class AqaraFP300Device(QuirkV2Device):
         translation_key="pir_detection_interval",
         fallback_name="PIR detection interval",
     )
+    # AI helper switches
     .switch(
-        attribute_name="ai_interference_source_self_identification",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="ai_interference_source_self_identification",
-        fallback_name="AI interference source self-identification",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.ai_interference_source_selfidentification.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="ai_interference_source_selfidentification",
+        fallback_name="AI interference identification",
     )
     .switch(
-        attribute_name="ai_adaptive_sensitivity",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="ai_adaptive_sensitivity",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.ai_sensitivity_adaptive.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="ai_sensitivity_adaptive",
         fallback_name="AI adaptive sensitivity",
     )
-    .number(
-        attribute_name="light_report_threshold",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        min_value=3.0,
-        max_value=20.0,
-        step=0.5,
-        multiplier=0.01,
-        unit=PERCENTAGE,
-        translation_key="light_report_threshold",
-        fallback_name="Light report threshold",
-    )
+    # Temp/humidity sampling & reporting
     .enum(
-        attribute_name="light_sampling",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.temp_humidity_sampling.name,
         enum_class=SamplingFrequency,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="light_sampling",
-        fallback_name="Light sampling",
-    )
-    .enum(
-        attribute_name="light_report_mode",
-        enum_class=ReportMode,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="light_report_mode",
-        fallback_name="Light report mode",
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="temp_humidity_sampling",
+        fallback_name="Temperature and humidity sampling",
     )
     .number(
-        attribute_name="light_sampling_period",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.temp_humidity_sampling_period.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.DURATION,
+        entity_type=EntityType.CONFIG,
         min_value=0.5,
-        max_value=3600,
+        max_value=3600.0,
         step=0.5,
         multiplier=0.001,
         unit=UnitOfTime.SECONDS,
-        translation_key="light_sampling_period",
-        fallback_name="Light sampling period",
+        initially_disabled=True,
+        translation_key="temp_humidity_sampling_period",
+        fallback_name="Temperature and humidity sampling period",
     )
     .number(
-        attribute_name="light_report_interval",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.temp_reporting_interval.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.DURATION,
-        min_value=20,
+        entity_type=EntityType.CONFIG,
+        min_value=600,
         max_value=3600,
-        step=1,
+        step=600,
         multiplier=0.001,
         unit=UnitOfTime.SECONDS,
-        translation_key="light_report_interval",
-        fallback_name="Light report interval",
-    )
-    .enum(
-        attribute_name="humidity_report_mode",
-        enum_class=ReportMode,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="humidity_report_mode",
-        fallback_name="Humidity report mode",
+        initially_disabled=True,
+        translation_key="temp_reporting_interval",
+        fallback_name="Temperature reporting interval",
     )
     .number(
-        attribute_name="temperature_report_threshold",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.temp_reporting_threshold.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.TEMPERATURE,
+        entity_type=EntityType.CONFIG,
         min_value=0.2,
         max_value=3.0,
         step=0.1,
         multiplier=0.01,
         unit=UnitOfTemperature.CELSIUS,
-        translation_key="temperature_report_threshold",
-        fallback_name="Temperature report threshold",
+        initially_disabled=True,
+        translation_key="temp_reporting_threshold",
+        fallback_name="Temperature reporting threshold",
     )
     .enum(
-        attribute_name="temp_humidity_sampling",
-        enum_class=SamplingFrequency,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="temp_humidity_sampling",
-        fallback_name="Temperature and humidity sampling",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.temp_reporting_mode.name,
+        enum_class=ReportMode,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        initially_disabled=True,
+        translation_key="temp_reporting_mode",
+        fallback_name="Temperature reporting mode",
     )
     .number(
-        attribute_name="humidity_report_interval",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.humidity_reporting_interval.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.DURATION,
+        entity_type=EntityType.CONFIG,
         min_value=600,
         max_value=3600,
-        step=1,
+        step=600,
         multiplier=0.001,
         unit=UnitOfTime.SECONDS,
-        translation_key="humidity_report_interval",
-        fallback_name="Humidity report interval",
+        initially_disabled=True,
+        translation_key="humidity_reporting_interval",
+        fallback_name="Humidity reporting interval",
     )
     .number(
-        attribute_name="temp_humidity_sampling_period",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        device_class=NumberDeviceClass.DURATION,
-        min_value=0.5,
-        max_value=3600,
-        step=0.5,
-        multiplier=0.001,
-        unit=UnitOfTime.SECONDS,
-        translation_key="temp_humidity_sampling_period",
-        fallback_name="Temperature and humidity sampling period",
-    )
-    .number(
-        attribute_name="temperature_report_interval",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        device_class=NumberDeviceClass.DURATION,
-        min_value=600,
-        max_value=3600,
-        step=1,
-        multiplier=0.001,
-        unit=UnitOfTime.SECONDS,
-        translation_key="temperature_report_interval",
-        fallback_name="Temperature report interval",
-    )
-    .number(
-        attribute_name="humidity_report_threshold",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.humidity_reporting_threshold.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
         device_class=NumberDeviceClass.HUMIDITY,
+        entity_type=EntityType.CONFIG,
         min_value=2.0,
         max_value=15.0,
         step=0.5,
         multiplier=0.01,
         unit=PERCENTAGE,
-        translation_key="humidity_report_threshold",
-        fallback_name="Humidity report threshold",
+        initially_disabled=True,
+        translation_key="humidity_reporting_threshold",
+        fallback_name="Humidity reporting threshold",
     )
     .enum(
-        attribute_name="temperature_report_mode",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.humidity_reporting_mode.name,
         enum_class=ReportMode,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="temperature_report_mode",
-        fallback_name="Temperature report mode",
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        initially_disabled=True,
+        translation_key="humidity_reporting_mode",
+        fallback_name="Humidity reporting mode",
+    )
+    # Illuminance sampling & reporting
+    .enum(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.light_sampling.name,
+        enum_class=SamplingFrequency,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="light_sampling",
+        fallback_name="Light sampling",
+    )
+    .number(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.light_sampling_period.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        device_class=NumberDeviceClass.DURATION,
+        entity_type=EntityType.CONFIG,
+        min_value=0.5,
+        max_value=3600.0,
+        step=0.5,
+        multiplier=0.001,
+        unit=UnitOfTime.SECONDS,
+        initially_disabled=True,
+        translation_key="light_sampling_period",
+        fallback_name="Light sampling period",
+    )
+    .number(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.light_reporting_interval.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        device_class=NumberDeviceClass.DURATION,
+        entity_type=EntityType.CONFIG,
+        min_value=600,
+        max_value=3600,
+        step=600,
+        multiplier=0.001,
+        unit=UnitOfTime.SECONDS,
+        initially_disabled=True,
+        translation_key="light_reporting_interval",
+        fallback_name="Light reporting interval",
+    )
+    .number(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.light_reporting_threshold.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        min_value=3.0,
+        max_value=20.0,
+        step=0.5,
+        multiplier=0.01,
+        unit=PERCENTAGE,
+        initially_disabled=True,
+        translation_key="light_reporting_threshold",
+        fallback_name="Light reporting threshold",
+    )
+    .enum(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.light_reporting_mode.name,
+        enum_class=ReportMode,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        initially_disabled=True,
+        translation_key="light_reporting_mode",
+        fallback_name="Light reporting mode",
+    )
+    # LED
+    .number(
+        attribute_name=FP300LedScheduleCluster.AttributeDefs.led_off_schedule_start_hour.name,
+        cluster_id=FP300LedScheduleCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        min_value=0,
+        max_value=23,
+        step=1,
+        mode="box",
+        initially_disabled=True,
+        translation_key="led_off_schedule_start_hour",
+        fallback_name="LED off schedule start hour",
+    )
+    .number(
+        attribute_name=FP300LedScheduleCluster.AttributeDefs.led_off_schedule_end_hour.name,
+        cluster_id=FP300LedScheduleCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        min_value=0,
+        max_value=23,
+        step=1,
+        mode="box",
+        initially_disabled=True,
+        translation_key="led_off_schedule_end_hour",
+        fallback_name="LED off schedule end hour",
     )
     .switch(
-        attribute_name="led_indicator_off_schedule",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="led_trigger_indicator_off_schedule",
-        fallback_name="LED trigger indicator off schedule",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.led_disabled_night.name,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        initially_disabled=True,
+        translation_key="led_disabled_night",
+        fallback_name="LED disabled at night",
+    )
+    # Maintenance buttons
+    .write_attr_button(
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.spatial_learning.name,
+        attribute_value=1,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="spatial_learning",
+        fallback_name="Spatial learning",
     )
     .write_attr_button(
-        attribute_name="ai_spatial_learning",
+        attribute_name=AqaraFP300ManuCluster.AttributeDefs.restart_device.name,
         attribute_value=1,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="ai_spatial_learning",
-        fallback_name="AI spatial learning",
-    )
-    .write_attr_button(
-        attribute_name="restart_device",
-        attribute_value=1,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
+        cluster_id=AqaraFP300ManuCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        initially_disabled=True,
         translation_key="restart_device",
-        fallback_name="Restart",
+        fallback_name="Restart device",
     )
-    .sensor(
-        attribute_name="target_distance",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        device_class=SensorDeviceClass.DISTANCE,
-        state_class=SensorStateClass.MEASUREMENT,
-        unit=UnitOfLength.METERS,
-        divisor=100,
-        entity_type=EntityType.DIAGNOSTIC,
-        translation_key="target_distance",
-        fallback_name="Target distance",
+    # Detection range
+    .switch(
+        attribute_name=FP300DetectionRangeCluster.AttributeDefs.range_0_1m.name,
+        cluster_id=FP300DetectionRangeCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="detection_range_0_1m",
+        fallback_name="Detection range 0-1 m",
     )
-    .write_attr_button(
-        attribute_name="track_target_distance",
-        attribute_value=1,
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        translation_key="track_target_distance",
-        fallback_name="Track target distance",
+    .switch(
+        attribute_name=FP300DetectionRangeCluster.AttributeDefs.range_1_2m.name,
+        cluster_id=FP300DetectionRangeCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="detection_range_1_2m",
+        fallback_name="Detection range 1-2 m",
     )
-    .binary_sensor(
-        attribute_name="pir_detection",
-        cluster_id=AqaraFP300ManufacturerCluster.cluster_id,
-        device_class=BinarySensorDeviceClass.MOTION,
-        initially_disabled=True,
-        reporting_config=ReportingConfig(
-            min_interval=0,
-            max_interval=900,
-            reportable_change=1,
-        ),
-        translation_key="pir_detection",
-        fallback_name="PIR detection",
+    .switch(
+        attribute_name=FP300DetectionRangeCluster.AttributeDefs.range_2_3m.name,
+        cluster_id=FP300DetectionRangeCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="detection_range_2_3m",
+        fallback_name="Detection range 2-3 m",
     )
-    .sensor(
-        attribute_name="battery_percentage",
-        cluster_id=AqaraFP300LifelineCluster.cluster_id,
-        entity_type=EntityType.DIAGNOSTIC,
-        device_class=SensorDeviceClass.BATTERY,
-        state_class=SensorStateClass.MEASUREMENT,
-        unit=PERCENTAGE,
-        suggested_display_precision=0,
-        translation_key="battery",
-        fallback_name="Battery",
+    .switch(
+        attribute_name=FP300DetectionRangeCluster.AttributeDefs.range_3_4m.name,
+        cluster_id=FP300DetectionRangeCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="detection_range_3_4m",
+        fallback_name="Detection range 3-4 m",
     )
-    .sensor(
-        attribute_name="battery_voltage",
-        cluster_id=AqaraFP300LifelineCluster.cluster_id,
-        entity_type=EntityType.DIAGNOSTIC,
-        device_class=SensorDeviceClass.VOLTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-        unit=UnitOfElectricPotential.VOLT,
-        initially_disabled=True,
-        suggested_display_precision=3,
-        translation_key="battery_voltage",
-        fallback_name="Battery voltage",
+    .switch(
+        attribute_name=FP300DetectionRangeCluster.AttributeDefs.range_4_5m.name,
+        cluster_id=FP300DetectionRangeCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="detection_range_4_5m",
+        fallback_name="Detection range 4-5 m",
+    )
+    .switch(
+        attribute_name=FP300DetectionRangeCluster.AttributeDefs.range_5_6m.name,
+        cluster_id=FP300DetectionRangeCluster.cluster_id,
+        entity_type=EntityType.CONFIG,
+        translation_key="detection_range_5_6m",
+        fallback_name="Detection range 5-6 m",
     )
     .add_to_registry()
 )

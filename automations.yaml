@@ -1160,7 +1160,7 @@
     path: dknowles2/presence_activated_lights.yaml
     input:
       presence_entities:
-      - binary_sensor.office_presence
+      - binary_sensor.office_presence_occupancy
       lights:
         entity_id: light.office_lamps
       no_presence_wait:

@@ -1,21 +1,28 @@
 - id: '1666221462797'
   alias: Lights - Outdoor Holiday Lights
-  description: ''
+  description: Follows the Outdoor Lights schedule. Plugs that are unavailable or
+    disabled are skipped, so the guest bathroom plug (unplugged except at Halloween)
+    can stay in the list.
   triggers:
   - entity_id:
-    - schedule.outdoor_lights_off
+    - schedule.outdoor_lights
     trigger: state
   - event: start
     trigger: homeassistant
   conditions: []
   actions:
   - variables:
-      entities:
+      all_entities:
       - switch.front_porch_outdoor_plug_outdoor_1
       - switch.front_porch_outdoor_plug_outdoor_2
+      - switch.front_yard_holiday_lights_plug
+      - switch.attic_holiday_lights
+      - switch.guest_bathroom_holiday_lights
+      entities: >-
+        {{ all_entities | select('has_value') | list }}
   - if:
     - condition: state
-      entity_id: schedule.outdoor_lights_off
+      entity_id: schedule.outdoor_lights
       state:
       - 'on'
     then:
@@ -23,13 +30,13 @@
       metadata: {}
       target:
         entity_id: '{{ entities }}'
-      action: switch.turn_off
+      action: switch.turn_on
     else:
     - data: {}
       metadata: {}
       target:
         entity_id: '{{ entities }}'
-      action: switch.turn_on
+      action: switch.turn_off
   mode: restart
 - id: '1671295554466'
   alias: Lights - Indoor Holiday Lights
@@ -61,23 +68,6 @@
         - switch.indoor_holiday_lights
       action: switch.turn_off
   mode: restart
-- id: '1679071951950'
-  alias: Doorbell - Person Detected
-  description: ''
-  triggers:
-  - device_id: 060c4fa266ef2956a88d658c825c2b1c
-    domain: nest
-    type: camera_person
-    trigger: device
-  conditions: []
-  actions:
-  - action: notify.mobile_app_davids_iphone_17_pro
-    metadata: {}
-    data:
-      message: Person Detected at the Front Door.
-      data:
-        image: '{{ trigger.event.data.attachment.image }}'
-  mode: single
 - id: '1679071973766'
   alias: Doorbell - Pressed
   description: ''
@@ -112,14 +102,16 @@
     - binary_sensor.sump_pump_moisture
     - binary_sensor.guest_bathroom_sink_moisture
     - binary_sensor.jacob_s_sink_moisture
+    - binary_sensor.jacob_s_bathroom_leak_sensor
     from:
     to: 'on'
     trigger: state
   conditions: []
   actions:
-  - data:
-      message: '{{ trigger.to_state.attributes.friendly_name }} Detected!'
-      data:
+  - variables:
+      leak_message: 'Water leak: {{ area_name(trigger.entity_id) or trigger.to_state.name
+        }} ({{ trigger.to_state.name }})'
+      leak_data:
         url: https://casa.knowles.xyz/history/?entity_id={{ trigger.entity_id }}
         push:
           interruption-level: critical
@@ -127,82 +119,17 @@
             name: default
             critical: 1
             volume: 1
-    action: notify.mobile_app_davids_iphone_17_pro
-  mode: single
-- id: '1723471744681'
-  alias: Presence - Cleaners Arrived
-  description: ''
-  triggers:
-  - entity_id:
-    - lock.front_door
-    from: locked
-    to: unlocked
-    trigger: state
-  conditions:
-  - condition: state
-    entity_id: lock.front_door
-    attribute: changed_by
-    state: keypad - Cleaners
-  actions:
-  - action: cover.open_cover
-    metadata: {}
-    data: {}
-    target:
-      floor_id: upstairs
-  - action: climate.set_temperature
-    metadata: {}
+  - action: notify.mobile_app_davids_iphone_17_pro
+    continue_on_error: true
     data:
-      temperature: 74
-    target:
-      entity_id:
-      - climate.downstairs_thermostat
-      - climate.upstairs_thermostat
-  - action: input_boolean.turn_on
-    metadata: {}
-    data: {}
-    target:
-      entity_id: input_boolean.cleaners_present
-  mode: restart
-- id: '1723472237810'
-  alias: Presence - Cleaners Departed
-  description: ''
-  triggers:
-  - entity_id:
-    - lock.front_door
-    from: unlocked
-    to: locked
-    trigger: state
-  conditions:
-  - condition: state
-    entity_id: input_boolean.cleaners_present
-    state: 'on'
-  actions:
-  - action: cover.close_cover
-    target:
-      entity_id:
-      - cover.office_privacy_shade
-      - cover.guest_bedroom_privacy_shade
-      - cover.primary_bedroom_primary_bedroom_privacy_shades
-    data: {}
-  - action: input_boolean.turn_off
-    target:
-      entity_id:
-      - input_boolean.cleaners_present
-    data: {}
-  - action: light.turn_off
-    metadata: {}
-    data: {}
-    target:
-      area_id:
-      - kitchen
-      - mud_room
-      - back_yard
-  - action: lock.lock
-    metadata: {}
-    data: {}
-    target:
-      entity_id: lock.back_door
-  mode: restart
+      message: '{{ leak_message }}'
+      data: '{{ leak_data }}'
+  - action: notify.mobile_app_sarah_s_iphone
+    continue_on_error: true
+    data:
+      message: '{{ leak_message }}'
+      data: '{{ leak_data }}'
+  mode: queued
 - id: '1733495528901'
   alias: Lights - Downstairs
   description: ''
@@ -232,8 +159,22 @@
       data:
         lights:
         - light.downstairs_all_lamps
-        - light.downstairs_all_sconces
     else:
+    - alias: Hold off while the living room is occupied
+      if:
+      - condition: state
+        entity_id: binary_sensor.presence_sensor
+        state: 'on'
+      then:
+      - wait_for_trigger:
+        - trigger: state
+          entity_id: binary_sensor.presence_sensor
+          to: 'off'
+          for:
+            minutes: 5
+        timeout:
+          hours: 4
+        continue_on_timeout: true
     - action: light.turn_off
       metadata: {}
       data: {}
@@ -331,78 +272,134 @@
   max_exceeded: silent
 - id: '1735483900049'
   alias: Lights - Downstairs Brightness
-  description: ''
+  description: >-
+    Dark-afternoon lamps. While the sun is up, the Downstairs lights schedule is
+    off and someone is home, turns the downstairs lamps and sconces on once the
+    front porch sensor has read below 2,000 lux for 2 minutes. Once it has read
+    above 5,000 lux for 15 minutes, or everyone has left, it turns off only the
+    lights it turned on itself (tracked in input_text.downstairs_dark_afternoon_lights).
+    When the schedule comes on it hands the lights over and forgets them. The
+    foyer lamp is left out so it does not fight the foyer night light. Lamps
+    follow Adaptive Lighting; the sconces do not work with it, so they are set
+    to 100%.
   triggers:
+  - trigger: numeric_state
+    entity_id: sensor.front_porch_sensor_illuminance
+    below: 2000
+    for:
+      minutes: 2
+    id: dark
   - trigger: state
-    entity_id:
-    - sensor.living_room_esphome_illuminance
+    entity_id: schedule.downstairs_lights
+    to: 'off'
+    id: recheck
+  - trigger: numeric_state
+    entity_id: zone.home
+    above: 0
+    id: recheck
+  - trigger: numeric_state
+    entity_id: sensor.front_porch_sensor_illuminance
+    above: 5000
+    for:
+      minutes: 15
+    id: bright
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    id: bright
   - trigger: state
-    entity_id:
-    - schedule.downstairs_lights
+    entity_id: schedule.downstairs_lights
+    to: 'on'
+    id: handover
   conditions: []
   actions:
-  - if:
-    - condition: or
+  - variables:
+      targets:
+      - light.corner_lamp
+      - light.sitting_room_side_table_lamp
+      - light.dining_room_sconces
+      - light.sitting_room_sconces
+      owned: >-
+        {% set v = states('input_text.downstairs_dark_afternoon_lights') %}
+        {{ (v | from_json) if v.startswith('[') else [] }}
+  - choose:
+    - alias: Dark, so turn on whichever of the lights are off
       conditions:
+      - condition: trigger
+        id:
+        - dark
+        - recheck
       - condition: state
         entity_id: schedule.downstairs_lights
-        state:
-        - 'on'
-      - condition: and
-        conditions:
-        - condition: numeric_state
-          entity_id: sensor.living_room_esphome_illuminance
-          below: input_number.living_room_lux_lower_bound
-    then:
-    - alias: Turn on lamps
-      action: adaptive_lighting.apply
-      metadata: {}
-      data:
-        lights:
-        - light.downstairs_all_lamps
-        turn_on_lights: true
-        transition: '10'
-        adapt_brightness: true
-        adapt_color: true
-      enabled: true
-    - alias: Turn on sconces
-      action: adaptive_lighting.apply
-      metadata: {}
-      data:
-        lights:
-        - light.downstairs_all_sconces
-        turn_on_lights: true
-        transition: '10'
-        adapt_brightness: true
-      enabled: true
-    else:
-    - if:
-      - condition: or
-        conditions:
-        - condition: numeric_state
-          entity_id: sensor.living_room_esphome_illuminance
-          above: input_number.living_room_lux_upper_bound
-        - condition: state
-          entity_id: schedule.downstairs_lights
-          state:
-          - 'off'
-      then:
-      - action: light.turn_off
-        metadata: {}
-        data:
-          transition: 10
+        state: 'off'
+      - condition: state
+        entity_id: sun.sun
+        state: above_horizon
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
+      - condition: numeric_state
+        entity_id: sensor.front_porch_sensor_illuminance
+        below: 2000
+      - condition: template
+        value_template: "{{ targets | select('is_state', 'off') | list | count > 0 }}"
+      sequence:
+      - variables:
+          turning_on: "{{ targets | select('is_state', 'off') | list }}"
+      - alias: Lamps follow Adaptive Lighting
+        if:
+        - condition: template
+          value_template: "{{ turning_on | reject('search', 'sconces') | list | count > 0 }}"
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: "{{ turning_on | reject('search', 'sconces') | list }}"
+      - alias: Sconces at full brightness, not Adaptive Lighting
+        if:
+        - condition: template
+          value_template: "{{ turning_on | select('search', 'sconces') | list | count > 0 }}"
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: "{{ turning_on | select('search', 'sconces') | list }}"
+          data:
+            brightness_pct: 100
+      - action: input_text.set_value
         target:
-          entity_id:
-          - light.downstairs_all_lamps
-          - light.downstairs_all_sconces
-  - delay:
-      hours: 0
-      minutes: 5
-      seconds: 0
-      milliseconds: 0
-  trace:
-    stored_traces: 200
-  mode: single
+          entity_id: input_text.downstairs_dark_afternoon_lights
+        data:
+          value: '{{ (owned + turning_on) | unique | list | to_json }}'
+    - alias: Bright again or everyone left, so turn off only the lights this turned on
+      conditions:
+      - condition: trigger
+        id: bright
+      - condition: state
+        entity_id: schedule.downstairs_lights
+        state: 'off'
+      - condition: template
+        value_template: '{{ owned | count > 0 }}'
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: '{{ owned }}'
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.downstairs_dark_afternoon_lights
+        data:
+          value: '[]'
+    - alias: The schedule took over, so forget the lights without touching them
+      conditions:
+      - condition: trigger
+        id: handover
+      - condition: template
+        value_template: '{{ owned | count > 0 }}'
+      sequence:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.downstairs_dark_afternoon_lights
+        data:
+          value: '[]'
+  mode: queued
 - id: '1735852517153'
   alias: Studio Code Server - Restart Nightly
   description: ''
@@ -438,44 +435,59 @@
   mode: single
 - id: '1750290045798'
   alias: Lights - Foyer Motion Detected
-  description: ''
+  description: >-
+    Night light for the foyer lamp, only while it is dark and the Downstairs
+    lights schedule is off (the schedule owns the lamp the rest of the time).
+    The DSC motion sensor reports at most once every ~3 minutes and HA clears
+    it after 30 s, so the lamp stays on until there has been no report for
+    5 minutes. Adaptive Lighting sets the brightness and color. It does not turn
+    the lamp off while Lights - Downstairs is still running its late-night
+    hold-off for an occupied living room.
   triggers:
   - trigger: state
-    entity_id:
-    - binary_sensor.foyer_motion_sensor_motion
-    to:
-    - 'on'
+    entity_id: binary_sensor.foyer_motion_sensor_motion
+    to: 'on'
+    id: motion
+  - trigger: state
+    entity_id: binary_sensor.foyer_motion_sensor_motion
+    to: 'off'
+    for:
+      minutes: 5
+    id: clear
   conditions:
   - condition: state
-    entity_id: light.foyer_lamp
-    state:
-    - 'off'
+    entity_id: schedule.downstairs_lights
+    state: 'off'
+  - condition: state
+    entity_id: sun.sun
+    state: below_horizon
   actions:
-  - action: light.turn_on
-    metadata: {}
-    data: {}
-    target:
-      entity_id:
-      - light.foyer_lamp
-  - repeat:
-      sequence:
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 30
-          milliseconds: 0
-      while:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: motion
       - condition: state
-        entity_id: binary_sensor.foyer_motion_sensor_motion
-        state:
-        - 'on'
-  - action: light.turn_off
-    metadata: {}
-    data: {}
-    target:
-      entity_id:
-      - light.foyer_lamp
-  mode: single
+        entity_id: light.foyer_lamp
+        state: 'off'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.foyer_lamp
+    - conditions:
+      - condition: trigger
+        id: clear
+      - condition: state
+        entity_id: light.foyer_lamp
+        state: 'on'
+      - alias: Not while Lights - Downstairs is holding the lamps on for the living room
+        condition: template
+        value_template: "{{ state_attr('automation.downstairs_lights_schedule', 'current')
+          | int(0) == 0 }}"
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.foyer_lamp
+  mode: queued
 - id: '1753536717982'
   alias: Presence - eScooter
   description: ''
@@ -541,15 +553,55 @@
         - open
         enabled: true
       sequence:
-      - action: notify.mobile_app_davids_iphone_17_pro
-        metadata: {}
-        data:
-          message: Garage door close because eScooter left
-      - action: cover.close_cover
-        metadata: {}
-        target:
+      - alias: Wait up to 10 minutes for the garage camera to see nobody for 1 minute
+        if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: binary_sensor.garage_camera_person_occupancy
+            state: 'off'
+            for:
+              minutes: 1
+        then:
+        - wait_for_trigger:
+          - trigger: state
+            entity_id: binary_sensor.garage_camera_person_occupancy
+            to: 'off'
+            for:
+              minutes: 1
+          timeout:
+            minutes: 10
+          continue_on_timeout: true
+      - if:
+        - condition: state
+          entity_id: binary_sensor.garage_camera_person_occupancy
+          state: 'off'
+          for:
+            minutes: 1
+        - condition: state
           entity_id: cover.garage_david_s_garage_door
-        data: {}
+          state: open
+        then:
+        - action: cover.close_cover
+          metadata: {}
+          target:
+            entity_id: cover.garage_david_s_garage_door
+          data: {}
+        - action: notify.mobile_app_davids_iphone_17_pro
+          metadata: {}
+          data:
+            message: Garage door closed because eScooter left
+        else:
+        - if:
+          - condition: state
+            entity_id: cover.garage_david_s_garage_door
+            state: open
+          then:
+          - action: notify.mobile_app_davids_iphone_17_pro
+            metadata: {}
+            data:
+              message: eScooter left, but the garage camera still sees someone, so the
+                garage door was left open
   mode: single
 - id: '1756340236690'
   alias: Notify when print is done
@@ -904,7 +956,6 @@
       zones: []
       labels:
       - car
-      - person
       attachment: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/snapshot.jpg'
       base_url: https://casa.knowles.xyz
       master_condition:
@@ -972,7 +1023,7 @@
           is not none and (now() - states.cover.garage_david_s_garage_door.last_changed).total_seconds()
           < 180 and states(''cover.garage_david_s_garage_door'') == ''open'') ) }}'
 - id: '1784683556634'
-  alias: Power Cycle Unavailable Zigbee Shades
+  alias: "Power Cycle Unavailable Zigbee Shades - Jacob's Bedroom"
   description: ''
   use_blueprint:
     path: dknowles2/power_cycle_unavailable_shade.yaml
@@ -984,7 +1035,7 @@
       notify_target:
       - notify.davids_iphone_17_pro
 - id: '1784683634483'
-  alias: Power Cycle Unavailable Zigbee Shades
+  alias: Power Cycle Unavailable Zigbee Shades - Sitting Room
   description: ''
   use_blueprint:
     path: dknowles2/power_cycle_unavailable_shade.yaml
@@ -995,7 +1046,7 @@
       notify_target:
       - notify.davids_iphone_17_pro
 - id: '1785702140946'
-  alias: Power Cycle Unavailable Zigbee Shades
+  alias: Power Cycle Unavailable Zigbee Shades - Living Room
   description: ''
   use_blueprint:
     path: dknowles2/power_cycle_unavailable_shade.yaml
@@ -1009,7 +1060,7 @@
       - notify.davids_iphone_17_pro
       power_down_seconds: 30
 - id: '1785706696881'
-  alias: Power Cycle Unavailable Zigbee Shades
+  alias: Power Cycle Unavailable Zigbee Shades - Office
   description: ''
   use_blueprint:
     path: dknowles2/power_cycle_unavailable_shade.yaml
@@ -1116,42 +1167,55 @@
       severity: warning
 - id: '1786107443390'
   alias: Safety - Close garage door left open after dark
-  description: Fail-safe for the garage door being left open overnight. Closes it
-    if it has been open for 15 minutes while the sun is down.
+  description: Fail-safe for a garage door being left open overnight. Closes either
+    door once it has been open for 15 minutes while the sun is down and the garage
+    camera has seen nobody for 5 minutes.
   triggers:
   - trigger: state
     entity_id:
     - cover.garage_david_s_garage_door
+    - cover.garage_sarah_s_garage_door
     to: open
     for:
-      hours: 0
       minutes: 15
-      seconds: 0
   - trigger: state
     entity_id:
     - sun.sun
     to: below_horizon
+  - trigger: state
+    entity_id:
+    - binary_sensor.garage_camera_person_occupancy
+    to: 'off'
+    for:
+      minutes: 5
   conditions:
   - condition: state
     entity_id: sun.sun
     state: below_horizon
   - condition: state
-    entity_id: cover.garage_david_s_garage_door
-    state: open
+    entity_id: binary_sensor.garage_camera_person_occupancy
+    state: 'off'
     for:
-      hours: 0
-      minutes: 15
-      seconds: 0
+      minutes: 5
   actions:
-  - action: notify.mobile_app_davids_iphone_17_pro
-    metadata: {}
-    data:
-      message: Garage door was open after dark - closing it
-  - action: cover.close_cover
-    metadata: {}
-    target:
-      entity_id: cover.garage_david_s_garage_door
-    data: {}
+  - repeat:
+      for_each:
+      - cover.garage_david_s_garage_door
+      - cover.garage_sarah_s_garage_door
+      sequence:
+      - if:
+        - condition: template
+          value_template: >-
+            {{ is_state(repeat.item, 'open')
+               and now() - states[repeat.item].last_changed >= timedelta(minutes=15) }}
+        then:
+        - action: cover.close_cover
+          target:
+            entity_id: '{{ repeat.item }}'
+        - action: notify.mobile_app_davids_iphone_17_pro
+          data:
+            message: '{{ state_attr(repeat.item, ''friendly_name'') }} was open after
+              dark - closing it'
   mode: single
 - id: '1786155107371'
   alias: Lights - Office Presence
@@ -1196,39 +1260,6 @@
       chore_lists:
       - todo.the_knowles_jacob_chores
       chore_event: event.kitchen_the_knowles_chore_completed
-- id: '1788999631493'
-  alias: Presence - White noise for Zapp
-  description: ''
-  triggers:
-  - trigger: state
-    entity_id: binary_sensor.primary_bedroom_dog_bed_pressure_sensor_presence
-  conditions: []
-  actions:
-  - if:
-    - condition: state
-      entity_id: binary_sensor.primary_bedroom_dog_bed_pressure_sensor_presence
-      state:
-      - 'on'
-    then:
-    - action: fan.turn_on
-      metadata: {}
-      target:
-        entity_id: fan.primary_bedroom_white_noise_machine
-      data: {}
-    else:
-    - delay:
-        hours: 0
-        minutes: 1
-        seconds: 0
-        milliseconds: 0
-      enabled: false
-    - action: fan.turn_off
-      metadata: {}
-      target:
-        entity_id: fan.primary_bedroom_white_noise_machine
-      data: {}
-      enabled: false
-  mode: restart
 - id: '1789840298773'
   alias: Dog Bowl out of water
   description: ''

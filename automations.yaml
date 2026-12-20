@@ -1337,3 +1337,22 @@
         url: /dashboard-plants/plants
         clickAction: /dashboard-plants/plants
   mode: single
+- id: '1797709600'
+  alias: Lights - Mud Room Motion
+  description: Turn the mud room lights off once they have been on, and the kiosk
+    and the kitchen FP1E have both been clear, for 30 minutes. Never turns them on.
+    A sensor that is offline keeps the lights on.
+  triggers:
+  - trigger: template
+    value_template: >-
+      {{ is_state('light.mud_room', 'on')
+         and is_state('binary_sensor.mud_room_kiosk_motion', 'off')
+         and is_state('binary_sensor.presence_sensor_occupancy', 'off') }}
+    for:
+      minutes: 30
+  conditions: []
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.mud_room
+  mode: single

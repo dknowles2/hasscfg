@@ -1270,6 +1270,8 @@
   use_blueprint:
     path: njtransit/favorite_live_activity.yaml
     input:
+      commute_day:
+      - binary_sensor.commuting_today
       favorite_sensor: sensor.short_hills_station_to_new_york_penn_station_next_favorite
       dashboard_url: /nj-trains/morning
       notify_target: notify.davids_iphone_17_pro
@@ -1285,6 +1287,8 @@
   use_blueprint:
     path: njtransit/favorite_live_activity.yaml
     input:
+      commute_day:
+      - binary_sensor.commuting_today
       favorite_sensor: sensor.new_york_penn_station_to_short_hills_station_next_favorite
       dashboard_url: /nj-trains/evening
       notify_target: notify.davids_iphone_17_pro

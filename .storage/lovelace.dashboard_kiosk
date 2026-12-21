@@ -218,6 +218,11 @@
                   "condition": "state",
                   "entity": "schedule.morning_commute",
                   "state": "on"
+                },
+                {
+                  "condition": "state",
+                  "entity": "binary_sensor.commuting_today",
+                  "state": "on"
                 }
               ],
               "cards": [

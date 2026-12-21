@@ -1192,6 +1192,20 @@
             group: njtransit
             push:
               interruption-level: time-sensitive
+      - action: esphome.ks_mud_room_kiosk_notification
+        data:
+          title: '{{ commute_name }}'
+          message: '{{ fresh_reasons | join(''\n'') }}'
+          duration: 1800
+          type: warning
+          chime: true
+          scale: 1
+          icon: mdi:train
+          chime_file: 1-platform-chime.wav
+          volume: 0.6
+          image: ''
+      commute_day:
+      - binary_sensor.commuting_today
 - id: '1785952800003'
   alias: NJ Transit - evening commute disruption
   use_blueprint:
@@ -1209,6 +1223,8 @@
             group: njtransit
             push:
               interruption-level: time-sensitive
+      commute_day:
+      - binary_sensor.commuting_today
 - id: '1785842251710'
   alias: NJ Transit favorite train Live Activity - AM
   description: ''
@@ -1491,3 +1507,76 @@
     target:
       entity_id: light.mud_room
   mode: single
+- id: '1787300000001'
+  alias: Mud Room Kiosk - morning commute view
+  description: On commute mornings (schedule.morning_commute, and only when binary_sensor.commuting_today
+    is on), show the NJ Transit morning view on the mud room kiosk the first time
+    the screen wakes. Once shown, input_boolean.mud_room_kiosk_commute_view_shown
+    stays on until the next window opens, so later wakes leave the kiosk wherever
+    you put it. Goes back to the home dashboard when the window ends.
+  triggers:
+  - trigger: state
+    entity_id: schedule.morning_commute
+    to: 'on'
+    id: start
+  - trigger: state
+    entity_id: switch.mud_room_kiosk_screensaver_active
+    from: 'on'
+    to: 'off'
+    id: wake
+  - trigger: state
+    entity_id: schedule.morning_commute
+    from: 'on'
+    to: 'off'
+    id: end
+  actions:
+  - if:
+    - condition: trigger
+      id: start
+    then:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.mud_room_kiosk_commute_view_shown
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - start
+        - wake
+      - condition: state
+        entity_id: binary_sensor.commuting_today
+        state: 'on'
+      - condition: state
+        entity_id: schedule.morning_commute
+        state: 'on'
+      - condition: state
+        entity_id: switch.mud_room_kiosk_screensaver_active
+        state: 'off'
+      - condition: state
+        entity_id: input_boolean.mud_room_kiosk_commute_view_shown
+        state: 'off'
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ not states(''sensor.mud_room_kiosk_current_page'').endswith(''/nj-trains/morning'')
+            }}'
+        then:
+        - action: select.select_option
+          target:
+            entity_id: select.mud_room_kiosk_dashboard_view
+          data:
+            option: nj-trains/morning
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.mud_room_kiosk_commute_view_shown
+    - conditions:
+      - condition: trigger
+        id: end
+      - condition: template
+        value_template: '{{ states(''sensor.mud_room_kiosk_current_page'').endswith(''/nj-trains/morning'')
+          }}'
+      sequence:
+      - action: button.press
+        target:
+          entity_id: button.mud_room_kiosk_go_to_dashboard
+  mode: queued

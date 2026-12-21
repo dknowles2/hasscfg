@@ -451,8 +451,11 @@
     lights schedule is off (the schedule owns the lamp the rest of the time).
     The DSC motion sensor reports at most once every ~3 minutes and HA clears
     it after 30 s, so the lamp stays on until there has been no report for
-    5 minutes. Adaptive Lighting sets the brightness and color. It does not turn
-    the lamp off while Lights - Downstairs is still running its late-night
+    5 minutes. The lamp comes on at a fixed 10% rather than Adaptive
+    Lighting's 45% floor, which was far too bright in the middle of the night;
+    setting a brightness makes Adaptive Lighting treat the lamp as manually
+    controlled until it turns off, so it does not brighten it back. It does not
+    turn the lamp off while Lights - Downstairs is still running its late-night
     hold-off for an occupied living room.
   triggers:
   - trigger: state
@@ -484,6 +487,9 @@
       - action: light.turn_on
         target:
           entity_id: light.foyer_lamp
+        data:
+          brightness_pct: 10
+          transition: 1
     - conditions:
       - condition: trigger
         id: clear

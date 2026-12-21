@@ -660,6 +660,8 @@
   description: Cabinet lights are on while the schedule is on or the kitchen FP1E
     sees someone, and off only when neither is true. The FP1E drops out briefly while
     the kitchen is in use, so it must be clear for 5 minutes before it counts as empty.
+    At night (schedule off, sun down) they come on at 10% so they are not glaring; otherwise
+    they come on at 100%, set explicitly because a bare turn-on would restore the 10%.
   triggers:
   - trigger: state
     entity_id:
@@ -692,9 +694,40 @@
           entity_id: binary_sensor.kitchen_presence_sensor_occupancy
           state: 'on'
       sequence:
-      - action: light.turn_on
-        target:
-          entity_id: light.kitchen_cabinets
+      - if:
+        - alias: Night (schedule off and dark)
+          condition: and
+          conditions:
+          - condition: state
+            entity_id: schedule.kitchen_cabinets_lights
+            state: 'off'
+          - condition: state
+            entity_id: sun.sun
+            state: below_horizon
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.kitchen_cabinets
+          data:
+            brightness_pct: 10
+            transition: 1
+        else:
+        - alias: Back to full when the schedule starts or the lights were off, but
+            leave a light someone already dimmed alone
+          if:
+          - condition: or
+            conditions:
+            - condition: trigger
+              id: schedule_changed
+            - condition: state
+              entity_id: light.kitchen_cabinets
+              state: 'off'
+          then:
+          - action: light.turn_on
+            target:
+              entity_id: light.kitchen_cabinets
+            data:
+              brightness_pct: 100
     - conditions:
       - alias: If the schedule just ended, only turn off if the kitchen has been empty
           for 5 minutes

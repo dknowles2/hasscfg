@@ -508,3 +508,71 @@ maze_resume:
           - switch.medusa_prop_enabled
           - switch.sparky_prop_enabled
           - switch.air_cannon_prop_enabled
+move_shades_in_background:
+  alias: Shades - Move in Background
+  description: >-
+    Opens or closes a group of shades. Start it with script.turn_on so the caller
+    does not wait; a shade that does not respond can block for over a minute.
+    Shades that ignore the command are reported with a shade_unresponsive event,
+    which the Power Cycle Unavailable Zigbee Shades automations act on.
+  icon: mdi:blinds
+  mode: parallel
+  max: 30
+  fields:
+    shades:
+      name: Shades
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: cover
+    command:
+      name: Command
+      required: true
+      selector:
+        select:
+          options:
+            - open_cover
+            - close_cover
+  sequence:
+    - variables:
+        started: "{{ now().timestamp() }}"
+    - action: "cover.{{ command }}"
+      continue_on_error: true
+      target:
+        entity_id: "{{ shades }}"
+    # Ignored means not where it was sent and no update at all since the
+    # command, so a shade someone stops partway does not count.
+    # A negative position means unknown after a power-up; HA then shows closed
+    # even if the shade is open, so that state is not trusted.
+    - alias: Allow late shades another minute to start moving
+      wait_template: >-
+        {% set target = 'open' if command == 'open_cover' else 'closed' %}
+        {% set ns = namespace(ignored=[]) %}
+        {% for s in shades if states(s) not in ['unavailable', 'unknown']
+           and (states(s) != target or state_attr(s, 'current_position') | int(0) < 0)
+           and as_timestamp(states[s].last_updated) < started %}
+          {% set ns.ignored = ns.ignored + [s] %}
+        {% endfor %}
+        {{ ns.ignored | count == 0 }}
+      timeout: "00:01:00"
+      continue_on_timeout: true
+    - variables:
+        ignored: >-
+          {% set target = 'open' if command == 'open_cover' else 'closed' %}
+          {% set ns = namespace(ignored=[]) %}
+          {% for s in shades if states(s) not in ['unavailable', 'unknown']
+           and (states(s) != target or state_attr(s, 'current_position') | int(0) < 0)
+             and as_timestamp(states[s].last_updated) < started %}
+            {% set ns.ignored = ns.ignored + [s] %}
+          {% endfor %}
+          {{ ns.ignored }}
+    - if:
+        - condition: template
+          value_template: "{{ ignored | count > 0 }}"
+      then:
+        - event: shade_unresponsive
+          event_data:
+            shades: "{{ ignored }}"
+            command: "{{ command }}"

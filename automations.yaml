@@ -752,7 +752,10 @@
   mode: queued
 - id: '1768245871262'
   alias: Shades - Privacy
-  description: ''
+  description: Opens and closes the privacy shades in the order given by the area_order
+    variable. Areas listed together move together; labelled shades in any area not
+    listed go last, one area at a time. Each group is started in the background, so
+    an unresponsive shade does not hold up the others.
   triggers:
   - event: sunset
     offset: -00:30:00
@@ -774,29 +777,33 @@
         state:
         - 'on'
       sequence:
-      - alias: Open Privacy Shades by Floor and Area
+      - alias: Open Privacy Shades in Area Order
         repeat:
           for_each: '{% set ents = (label_entities(''privacy'') + (label_devices(''privacy'')
             | map(''device_entities'') | sum(start=[]))) | select(''match'', ''^cover\\.'')
-            | unique | list %}{% set ns = namespace(groups={}) %}{% for e in ents
-            %}{% set k = (floor_name(e) or ''zzz_no_floor'') ~ ''|'' ~ (area_name(e)
-            or ''zzz_no_area'') %}{% set ns.groups = dict(ns.groups, **{k: ns.groups.get(k,
-            []) + [e]}) %}{% endfor %}{% set out = namespace(res=[]) %}{% for k in
-            ns.groups.keys() | sort %}{% set out.res = out.res + [ns.groups[k]] %}{%
-            endfor %}{{ out.res }}'
+            | unique | list %}{% set ns = namespace(res=[], rest=[]) %}{% for e in
+            ents if area_id(e) not in area_order | sum(start=[]) %}{% set ns.rest
+            = ns.rest + [area_id(e)] %}{% endfor %}{% for areas in area_order + (ns.rest
+            | unique | map(''string'') | sort | map(''regex_findall'', ''.+'') | list)
+            %}{% set grp = namespace(e=[]) %}{% for e in ents if area_id(e) | string
+            in areas %}{% set grp.e = grp.e + [e] %}{% endfor %}{% if grp.e %}{% set
+            ns.res = ns.res + [grp.e] %}{% endif %}{% endfor %}{{ ns.res }}'
           sequence:
-          - action: cover.open_cover
+          - alias: Start this group without waiting for it
+            action: script.turn_on
             continue_on_error: true
-            data: {}
-            metadata: {}
             target:
-              entity_id: '{{ repeat.item }}'
+              entity_id: script.move_shades_in_background
+            data:
+              variables:
+                shades: '{{ repeat.item }}'
+                command: open_cover
           - if:
             - condition: template
               value_template: '{{ not repeat.last }}'
             then:
             - delay:
-                milliseconds: 500
+                seconds: 1
     - alias: If Sun is setting
       conditions:
       - condition: state
@@ -804,33 +811,47 @@
         state:
         - 'off'
       sequence:
-      - alias: Close Privacy Shades by Floor and Area
+      - alias: Close Privacy Shades in Area Order
         repeat:
           for_each: '{% set ents = (label_entities(''privacy_auto_close'') + (label_devices(''privacy_auto_close'')
             | map(''device_entities'') | sum(start=[]))) | select(''match'', ''^cover\\.'')
-            | unique | list %}{% set ns = namespace(groups={}) %}{% for e in ents
-            %}{% set k = (floor_name(e) or ''zzz_no_floor'') ~ ''|'' ~ (area_name(e)
-            or ''zzz_no_area'') %}{% set ns.groups = dict(ns.groups, **{k: ns.groups.get(k,
-            []) + [e]}) %}{% endfor %}{% set out = namespace(res=[]) %}{% for k in
-            ns.groups.keys() | sort %}{% set out.res = out.res + [ns.groups[k]] %}{%
-            endfor %}{{ out.res }}'
+            | unique | list %}{% set ns = namespace(res=[], rest=[]) %}{% for e in
+            ents if area_id(e) not in area_order | sum(start=[]) %}{% set ns.rest
+            = ns.rest + [area_id(e)] %}{% endfor %}{% for areas in area_order + (ns.rest
+            | unique | map(''string'') | sort | map(''regex_findall'', ''.+'') | list)
+            %}{% set grp = namespace(e=[]) %}{% for e in ents if area_id(e) | string
+            in areas %}{% set grp.e = grp.e + [e] %}{% endfor %}{% if grp.e %}{% set
+            ns.res = ns.res + [grp.e] %}{% endif %}{% endfor %}{{ ns.res }}'
           sequence:
-          - action: cover.close_cover
+          - alias: Start this group without waiting for it
+            action: script.turn_on
             continue_on_error: true
-            data: {}
-            metadata: {}
             target:
-              entity_id: '{{ repeat.item }}'
+              entity_id: script.move_shades_in_background
+            data:
+              variables:
+                shades: '{{ repeat.item }}'
+                command: close_cover
           - if:
             - condition: template
               value_template: '{{ not repeat.last }}'
             then:
             - delay:
-                milliseconds: 500
+                seconds: 1
   mode: single
+  variables:
+    area_order:
+    - - dining_room
+      - sitting_room
+    - - living_room
+    - - kitchen
+    - - primary_bedroom
+    - - office
+      - jacobs_room
 - id: '1768247378753'
   alias: Shades - Blackout
-  description: ''
+  description: Closes the blackout shades one area at a time. Each area is started
+    in the background, so an unresponsive shade does not hold up the others.
   triggers:
   - event: sunset
     trigger: sun
@@ -849,18 +870,21 @@
         set a = area_id(e) or ''none'' %}{% set ns.groups = dict(ns.groups, **{a:
         ns.groups.get(a, []) + [e]}) %}{% endfor %}{{ ns.groups.values() | list }}'
       sequence:
-      - action: cover.close_cover
+      - alias: Start this group without waiting for it
+        action: script.turn_on
         continue_on_error: true
-        data: {}
-        metadata: {}
         target:
-          entity_id: '{{ repeat.item }}'
+          entity_id: script.move_shades_in_background
+        data:
+          variables:
+            shades: '{{ repeat.item }}'
+            command: close_cover
       - if:
         - condition: template
           value_template: '{{ not repeat.last }}'
         then:
         - delay:
-            milliseconds: 500
+            seconds: 1
   mode: single
 - id: '1769391212832'
   alias: Sync - Back Deck Lights
@@ -1198,7 +1222,7 @@
       - cover.living_room_privacy_shade_center
       - cover.living_room_privacy_shade_left
       - cover.living_room_privacy_shade_right
-      power_switch_entity: switch.living_room_window_plug_top_outlet
+      power_switch_entity: switch.living_room_window_plug_bottom_outlet
       notify_target:
       - notify.davids_iphone_17_pro
       power_down_seconds: 30

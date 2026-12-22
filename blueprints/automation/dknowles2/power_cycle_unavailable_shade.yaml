@@ -3,9 +3,10 @@ blueprint:
   description: >
     Monitors a group of hardwired Zigbee covers/shades that misreport
     themselves as battery-powered and periodically drop off the network.
-    When any of the watched shades becomes unavailable, this automation
-    power-cycles the shared Zigbee smart plug wired to their power adapter(s)
-    to force them back online. Create one instance of this blueprint per
+    When any of the watched shades becomes unavailable, or a shade_unresponsive
+    event says one ignored a command, this automation power-cycles the shared Zigbee smart plug wired to their power adapter(s)
+    to force them back online, then re-sends the command an unresponsive
+    shade missed. Create one instance of this blueprint per
     power switch — list every shade wired to that switch (one or many) as
     the "Shades" input. If you have shades on separate switches, create one
     automation per switch; shades sharing a switch stay in a single
@@ -64,11 +65,12 @@ blueprint:
           unit_of_measurement: seconds
           mode: box
     wait_after_power_on:
-      name: Settle time after power-on
+      name: Longest wait for shades to reconnect
       description: >
-        How long to wait after restoring power before checking whether the
-        shade(s) have reconnected.
-      default: 30
+        How long to give the shade(s) to reconnect after restoring power before
+        retrying or giving up. It moves on as soon as they are back, which
+        usually takes 35 to 70 seconds.
+      default: 120
       selector:
         number:
           min: 5
@@ -87,54 +89,113 @@ blueprint:
           max: 5
           mode: box
 
-# restart: if any watched shade drops again mid-cycle, the timer/attempt
-# sequence restarts cleanly rather than overlapping power cycles on the
-# same shared switch.
-mode: restart
+# single: a second drop during a cycle is covered by that same cycle, since
+# every shade shares the switch and all of them are checked at the end.
+# Restarting could abandon a run while the power is still off.
+mode: single
 max_exceeded: silent
 
-trigger:
-  - platform: state
+triggers:
+  - trigger: state
     entity_id: !input shades
     to: "unavailable"
+    id: unavailable
+  # Fired by script.move_shades_in_background. ZHA can take 6 hours to mark a
+  # silent shade unavailable, so this catches it at the first ignored command.
+  - trigger: event
+    event_type: shade_unresponsive
+    id: unresponsive
 
 variables:
   shades: !input shades
   power_switch_entity: !input power_switch_entity
   notify_target: !input notify_target
+  max_attempts: !input max_attempts
+  unresponsive: >-
+    {{ trigger.event.data.shades | select('in', shades) | list
+       if trigger.id | default('') == 'unresponsive' else [] }}
 
-action:
-  - delay:
-      seconds: !input initial_grace_period
+conditions:
+  - alias: Ignore unresponsive shades that belong to another switch
+    condition: template
+    value_template: "{{ trigger.id | default('') != 'unresponsive' or unresponsive | count > 0 }}"
+
+actions:
+  - alias: Give a brief dropout time to resolve itself
+    if:
+      - condition: template
+        value_template: "{{ unresponsive | count == 0 }}"
+    then:
+      - delay:
+          seconds: !input initial_grace_period
   - condition: template
-    value_template: "{{ shades | select('is_state', 'unavailable') | list | count > 0 }}"
+    value_template: "{{ unresponsive | count > 0 or shades | select('is_state', 'unavailable') | list | count > 0 }}"
   - repeat:
-      count: !input max_attempts
       sequence:
-        - condition: template
-          value_template: "{{ shades | select('is_state', 'unavailable') | list | count > 0 }}"
-        - service: switch.turn_off
+        - action: switch.turn_off
           target:
             entity_id: "{{ power_switch_entity }}"
         - delay:
             seconds: !input power_down_seconds
-        - service: switch.turn_on
+        - action: switch.turn_on
           target:
             entity_id: "{{ power_switch_entity }}"
-        - delay:
+        # An unresponsive shade never went unavailable, so the proof that it is
+        # back is any entity on its device updating since the power came on.
+        - alias: Wait for the shades to reconnect
+          wait_template: >-
+            {% set since = states[power_switch_entity].last_changed %}
+            {% set ns = namespace(missing=0) %}
+            {% for s in shades %}
+              {% if is_state(s, 'unavailable') or (s in unresponsive and
+                 expand(device_entities(device_id(s))) | selectattr('last_updated', 'gt', since) | list | count == 0) %}
+                {% set ns.missing = ns.missing + 1 %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.missing == 0 }}
+          timeout:
             seconds: !input wait_after_power_on
+          continue_on_timeout: true
+      until:
+        - condition: template
+          value_template: "{{ wait.completed or repeat.index >= max_attempts }}"
   - variables:
-      still_unavailable: "{{ shades | select('is_state', 'unavailable') | list }}"
+      still_missing: >-
+        {% set since = states[power_switch_entity].last_changed %}
+        {% set ns = namespace(missing=[]) %}
+        {% for s in shades %}
+          {% if is_state(s, 'unavailable') or (s in unresponsive and
+             expand(device_entities(device_id(s))) | selectattr('last_updated', 'gt', since) | list | count == 0) %}
+            {% set ns.missing = ns.missing + [s] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.missing }}
   - if:
       - condition: template
-        value_template: "{{ still_unavailable | count > 0 }}"
+        value_template: "{{ still_missing | count > 0 }}"
       - condition: template
         value_template: "{{ (notify_target | default([])) | count > 0 }}"
     then:
-      - service: notify.send_message
+      - action: notify.send_message
         target:
           entity_id: !input notify_target
         data:
           message: >-
             Shade power-cycle failed to bring these back online:
-            {{ still_unavailable | join(', ') }}
+            {{ still_missing | join(', ') }}
+  - variables:
+      resend_to: "{{ unresponsive | reject('in', still_missing) | list }}"
+      missed_command: "{{ trigger.event.data.command | default('') if unresponsive | count > 0 else '' }}"
+  # Sent directly rather than through script.move_shades_in_background, so a
+  # shade that ignores it again cannot start an endless power-cycle loop.
+  - alias: Send recovered shades the command they missed
+    if:
+      - condition: template
+        value_template: "{{ resend_to | count > 0 and missed_command in ['open_cover', 'close_cover'] }}"
+    then:
+      - delay:
+          seconds: 15
+      - action: "cover.{{ missed_command }}"
+        continue_on_error: true
+        target:
+          entity_id: "{{ resend_to }}"

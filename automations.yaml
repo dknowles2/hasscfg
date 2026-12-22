@@ -1534,7 +1534,7 @@
 - id: '1797709600'
   alias: Lights - Mud Room Motion
   description: Turn the mud room lights off once they have been on, and the kiosk
-    and the kitchen FP1E have both been clear, for 30 minutes. Never turns them on.
+    and the kitchen FP1E have both been clear, for 15 minutes. Never turns them on.
     A sensor that is offline keeps the lights on.
   triggers:
   - trigger: template
@@ -1543,7 +1543,7 @@
          and is_state('binary_sensor.mud_room_kiosk_motion', 'off')
          and is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'off') }}
     for:
-      minutes: 30
+      minutes: 15
   conditions: []
   actions:
   - action: light.turn_off

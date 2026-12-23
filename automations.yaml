@@ -290,9 +290,9 @@
     above 5,000 lux for 15 minutes, or everyone has left, it turns off only the
     lights it turned on itself (tracked in input_text.downstairs_dark_afternoon_lights).
     When the schedule comes on it hands the lights over and forgets them. The
-    foyer lamp is left out so it does not fight the foyer night light. Lamps
-    follow Adaptive Lighting; the sconces do not work with it, so they are set
-    to 100%.
+    foyer lamp is included; its motion night light only runs while the sun is
+    down, so the two never overlap. Lamps follow Adaptive Lighting; the sconces
+    do not work with it, so they are set to 100%.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.front_porch_sensor_illuminance
@@ -327,6 +327,7 @@
   - variables:
       targets:
       - light.corner_lamp
+      - light.foyer_lamp
       - light.sitting_room_side_table_lamp
       - light.dining_room_sconces
       - light.sitting_room_sconces

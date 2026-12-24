@@ -18,8 +18,7 @@
       - switch.front_yard_holiday_lights_plug
       - switch.attic_holiday_lights
       - switch.guest_bathroom_holiday_lights
-      entities: >-
-        {{ all_entities | select('has_value') | list }}
+      entities: '{{ all_entities | select(''has_value'') | list }}'
   - if:
     - condition: state
       entity_id: schedule.outdoor_lights
@@ -289,16 +288,15 @@
   max_exceeded: silent
 - id: '1735483900049'
   alias: Lights - Downstairs Brightness
-  description: >-
-    Dark-afternoon lamps. While the sun is up, the Downstairs lights schedule is
-    off and someone is home, turns the downstairs lamps and sconces on once the
-    front porch sensor has read below 2,000 lux for 2 minutes. Once it has read
-    above 5,000 lux for 15 minutes, or everyone has left, it turns off only the
-    lights it turned on itself (tracked in input_text.downstairs_dark_afternoon_lights).
-    When the schedule comes on it hands the lights over and forgets them. The
-    foyer lamp is included; its motion night light only runs while the sun is
-    down, so the two never overlap. Lamps follow Adaptive Lighting; the sconces
-    do not work with it, so they are set to 100%.
+  description: Dark-afternoon lamps. While the sun is up, the Downstairs lights schedule
+    is off and someone is home, turns the downstairs lamps and sconces on once the
+    front porch sensor has read below 2,000 lux for 2 minutes. Once it has read above
+    5,000 lux for 15 minutes, or everyone has left, it turns off only the lights it
+    turned on itself (tracked in input_text.downstairs_dark_afternoon_lights). When
+    the schedule comes on it hands the lights over and forgets them. The foyer lamp
+    is included; its motion night light only runs while the sun is down, so the two
+    never overlap. Lamps follow Adaptive Lighting; the sconces do not work with it,
+    so they are set to 100%.
   triggers:
   - trigger: numeric_state
     entity_id: sensor.front_porch_sensor_illuminance
@@ -337,9 +335,8 @@
       - light.sitting_room_side_table_lamp
       - light.dining_room_sconces
       - light.sitting_room_sconces
-      owned: >-
-        {% set v = states('input_text.downstairs_dark_afternoon_lights') %}
-        {{ (v | from_json) if v.startswith('[') else [] }}
+      owned: '{% set v = states(''input_text.downstairs_dark_afternoon_lights'') %}
+        {{ (v | from_json) if v.startswith(''['') else [] }}'
   - choose:
     - alias: Dark, so turn on whichever of the lights are off
       conditions:
@@ -360,26 +357,29 @@
         entity_id: sensor.front_porch_sensor_illuminance
         below: 2000
       - condition: template
-        value_template: "{{ targets | select('is_state', 'off') | list | count > 0 }}"
+        value_template: '{{ targets | select(''is_state'', ''off'') | list | count
+          > 0 }}'
       sequence:
       - variables:
-          turning_on: "{{ targets | select('is_state', 'off') | list }}"
+          turning_on: '{{ targets | select(''is_state'', ''off'') | list }}'
       - alias: Lamps follow Adaptive Lighting
         if:
         - condition: template
-          value_template: "{{ turning_on | reject('search', 'sconces') | list | count > 0 }}"
+          value_template: '{{ turning_on | reject(''search'', ''sconces'') | list
+            | count > 0 }}'
         then:
         - action: light.turn_on
           target:
-            entity_id: "{{ turning_on | reject('search', 'sconces') | list }}"
+            entity_id: '{{ turning_on | reject(''search'', ''sconces'') | list }}'
       - alias: Sconces at full brightness, not Adaptive Lighting
         if:
         - condition: template
-          value_template: "{{ turning_on | select('search', 'sconces') | list | count > 0 }}"
+          value_template: '{{ turning_on | select(''search'', ''sconces'') | list
+            | count > 0 }}'
         then:
         - action: light.turn_on
           target:
-            entity_id: "{{ turning_on | select('search', 'sconces') | list }}"
+            entity_id: '{{ turning_on | select(''search'', ''sconces'') | list }}'
           data:
             brightness_pct: 100
       - action: input_text.set_value
@@ -387,7 +387,8 @@
           entity_id: input_text.downstairs_dark_afternoon_lights
         data:
           value: '{{ (owned + turning_on) | unique | list | to_json }}'
-    - alias: Bright again or everyone left, so turn off only the lights this turned on
+    - alias: Bright again or everyone left, so turn off only the lights this turned
+        on
       conditions:
       - condition: trigger
         id: bright
@@ -453,17 +454,15 @@
   mode: single
 - id: '1750290045798'
   alias: Lights - Foyer Motion Detected
-  description: >-
-    Night light for the foyer lamp, only while it is dark and the Downstairs
-    lights schedule is off (the schedule owns the lamp the rest of the time).
-    The DSC motion sensor reports at most once every ~3 minutes and HA clears
-    it after 30 s, so the lamp stays on until there has been no report for
-    5 minutes. The lamp comes on at a fixed 10% rather than Adaptive
-    Lighting's 45% floor, which was far too bright in the middle of the night;
-    setting a brightness makes Adaptive Lighting treat the lamp as manually
-    controlled until it turns off, so it does not brighten it back. It does not
-    turn the lamp off while Lights - Downstairs is still running its late-night
-    hold-off for an occupied living room.
+  description: Night light for the foyer lamp, only while it is dark and the Downstairs
+    lights schedule is off (the schedule owns the lamp the rest of the time). The
+    DSC motion sensor reports at most once every ~3 minutes and HA clears it after
+    30 s, so the lamp stays on until there has been no report for 5 minutes. The lamp
+    comes on at a fixed 10% rather than Adaptive Lighting's 45% floor, which was far
+    too bright in the middle of the night; setting a brightness makes Adaptive Lighting
+    treat the lamp as manually controlled until it turns off, so it does not brighten
+    it back. It does not turn the lamp off while Lights - Downstairs is still running
+    its late-night hold-off for an occupied living room.
   triggers:
   - trigger: state
     entity_id: binary_sensor.foyer_motion_sensor_motion
@@ -495,18 +494,19 @@
         target:
           entity_id: light.foyer_lamp
         data:
-          brightness_pct: 5
           transition: 1
+          brightness_pct: 5
     - conditions:
       - condition: trigger
         id: clear
       - condition: state
         entity_id: light.foyer_lamp
         state: 'on'
-      - alias: Not while Lights - Downstairs is holding the lamps on for the living room
+      - alias: Not while Lights - Downstairs is holding the lamps on for the living
+          room
         condition: template
-        value_template: "{{ state_attr('automation.downstairs_lights_schedule', 'current')
-          | int(0) == 0 }}"
+        value_template: '{{ state_attr(''automation.downstairs_lights_schedule'',
+          ''current'') | int(0) == 0 }}'
       sequence:
       - action: light.turn_off
         target:
@@ -624,8 +624,8 @@
           - action: notify.mobile_app_davids_iphone_17_pro
             metadata: {}
             data:
-              message: eScooter left, but the garage camera still sees someone, so the
-                garage door was left open
+              message: eScooter left, but the garage camera still sees someone, so
+                the garage door was left open
   mode: single
 - id: '1756340236690'
   alias: Notify when print is done
@@ -667,8 +667,9 @@
   description: Cabinet lights are on while the schedule is on or the kitchen FP1E
     sees someone, and off only when neither is true. The FP1E drops out briefly while
     the kitchen is in use, so it must be clear for 5 minutes before it counts as empty.
-    At night (schedule off, sun down) they come on at 10% so they are not glaring; otherwise
-    they come on at 100%, set explicitly because a bare turn-on would restore the 10%.
+    At night (schedule off, sun down) they come on at 10% so they are not glaring;
+    otherwise they come on at 100%, set explicitly because a bare turn-on would restore
+    the 10%.
   triggers:
   - trigger: state
     entity_id:
@@ -679,9 +680,8 @@
     to: 'on'
     id: occupied
   - trigger: template
-    value_template: >-
-      {{ not is_state('schedule.kitchen_cabinets_lights', 'on')
-         and not is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'on') }}
+    value_template: "{{ not is_state('schedule.kitchen_cabinets_lights', 'on')\n   and
+      not is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'on') }}"
     for:
       minutes: 5
     id: all_clear
@@ -1197,7 +1197,7 @@
           is not none and (now() - states.cover.garage_david_s_garage_door.last_changed).total_seconds()
           < 180 and states(''cover.garage_david_s_garage_door'') == ''open'') ) }}'
 - id: '1784683556634'
-  alias: "Power Cycle Unavailable Zigbee Shades - Jacob's Bedroom"
+  alias: Power Cycle Unavailable Zigbee Shades - Jacob's Bedroom
   description: ''
   use_blueprint:
     path: dknowles2/power_cycle_unavailable_shade.yaml
@@ -1401,9 +1401,8 @@
       sequence:
       - if:
         - condition: template
-          value_template: >-
-            {{ is_state(repeat.item, 'open')
-               and now() - states[repeat.item].last_changed >= timedelta(minutes=15) }}
+          value_template: "{{ is_state(repeat.item, 'open')\n   and now() - states[repeat.item].last_changed
+            >= timedelta(minutes=15) }}"
         then:
         - action: cover.close_cover
           target:
@@ -1571,10 +1570,9 @@
     A sensor that is offline keeps the lights on.
   triggers:
   - trigger: template
-    value_template: >-
-      {{ is_state('light.mud_room', 'on')
-         and is_state('binary_sensor.mud_room_kiosk_motion', 'off')
-         and is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'off') }}
+    value_template: "{{ is_state('light.mud_room', 'on')\n   and is_state('binary_sensor.mud_room_kiosk_motion',
+      'off')\n   and is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'off')
+      }}"
     for:
       hours: 0
       minutes: 20

@@ -45,3 +45,4 @@ __pycache__/
 backups_njtransit/
 scans/
 probe_ability_exports/
+/image/

@@ -1574,7 +1574,9 @@
          and is_state('binary_sensor.mud_room_kiosk_motion', 'off')
          and is_state('binary_sensor.kitchen_presence_sensor_occupancy', 'off') }}
     for:
-      minutes: 15
+      hours: 0
+      minutes: 20
+      seconds: 0
   conditions: []
   actions:
   - action: light.turn_off

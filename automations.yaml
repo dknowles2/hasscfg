@@ -1336,20 +1336,8 @@
   use_blueprint:
     path: dknowles2/battery_health.yaml
     input:
-      exclude_entities:
-      - sensor.davids_iphone_17_pro_battery_level
-      - sensor.davids_ipad_air_battery_level
-      - sensor.sarah_s_iphone_battery_level
-      - sensor.thermopro_black_probe_battery
-      - sensor.thermopro_white_probe_battery
-      - sensor.sarah_s_iphone_battery_level_2
-      - sensor.q6_e_tron_r_state_of_charge
-      - sensor.primary_bathroom_kiosk_battery_2
-      - sensor.office_kiosk_battery_2
-      - sensor.guest_bathroom_sink_battery
-      - sensor.jacob_s_sink_battery
-      - sensor.utility_closet_battery
-      - sensor.sump_pump_battery
+      exclude_labels:
+      - excluded_from_battery_health
       threshold: 20
       unavailable_grace:
         hours: 6

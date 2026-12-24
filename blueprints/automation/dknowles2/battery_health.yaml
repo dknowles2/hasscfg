@@ -39,20 +39,16 @@ blueprint:
       name: What to monitor
       icon: mdi:battery-alert
       input:
-        exclude_entities:
-          name: Excluded entities
+        exclude_labels:
+          name: Exclusion labels
           description: >-
-            Battery entities to leave alone. Everything else with
-            `device_class: battery` is monitored automatically.
+            Batteries to leave alone. Put one of these labels on a battery
+            entity, or on a device to cover every battery it has. Everything
+            else with `device_class: battery` is monitored automatically.
           default: []
           selector:
-            entity:
+            label:
               multiple: true
-              filter:
-                - domain: sensor
-                  device_class: battery
-                - domain: binary_sensor
-                  device_class: battery
     thresholds:
       name: When to complain
       icon: mdi:tune
@@ -173,7 +169,7 @@ actions:
           minutes: 10
 
   - variables:
-      excluded: !input exclude_entities
+      exclude_labels: !input exclude_labels
       low_threshold: !input threshold
       grace: !input unavailable_grace
       notify_action: !input notify_action
@@ -194,7 +190,7 @@ actions:
       # device_class, so the not-reporting case is still discovered; only
       # entities absent from the state machine (disabled, deleted) drop out,
       # which is the intent.
-      monitored: >-
+      batteries: >-
         {% set ns = namespace(items=[]) %}
         {% for st in states.sensor %}
           {% if st.attributes.device_class | default('') == 'battery' %}
@@ -206,7 +202,20 @@ actions:
             {% set ns.items = ns.items + [st.entity_id] %}
           {% endif %}
         {% endfor %}
-        {{ ns.items | reject('in', excluded) | sort | list }}
+        {{ ns.items | sort | list }}
+      # A label on a device covers all of its entities.
+      excluded: >-
+        {% set ns = namespace(items=[]) %}
+        {% for label in exclude_labels %}
+          {% set ns.items = ns.items + label_entities(label) %}
+          {% for dev in label_devices(label) %}
+            {% set ns.items = ns.items + device_entities(dev) %}
+          {% endfor %}
+        {% endfor %}
+        {{ ns.items | unique | list }}
+
+  - variables:
+      monitored: "{{ batteries | reject('in', excluded) | list }}"
 
   - variables:
       # Each faulty entity carries its device so the next block can group by
@@ -268,7 +277,7 @@ actions:
       # with nothing left to clear it.
       all_keys: >-
         {% set ns = namespace(k=[]) %}
-        {% for e in monitored + excluded %}
+        {% for e in batteries %}
           {% set dev = device_id(e) %}
           {% set ns.k = ns.k + [dev if dev else e] %}
         {% endfor %}
@@ -322,8 +331,8 @@ actions:
               {%- endif %}
 
               This issue clears itself once every battery on this device
-              reports healthy again. To stop watching it altogether, add its
-              entities to this automation's exclusion list.
+              reports healthy again. To stop watching it altogether, give the
+              device one of this automation's exclusion labels.
             domain: "{{ repair_domain }}"
             severity: "{{ repair_severity }}"
             persistent: true

@@ -84,6 +84,15 @@
         "name": "Excluded from Spook",
         "created_at": "2026-12-13T17:08:22.923289+00:00",
         "modified_at": "2026-12-13T17:08:22.923290+00:00"
+      },
+      {
+        "color": null,
+        "description": "Battery Health Alert and the Device Health Batteries card ignore anything with this label. On a device, that is every battery on it. It does not hide the device from Offline devices.",
+        "icon": "mdi:battery-off",
+        "label_id": "excluded_from_battery_health",
+        "name": "Excluded from Battery Health",
+        "created_at": "2026-12-24T16:38:41.914727+00:00",
+        "modified_at": "2026-12-24T16:38:41.914729+00:00"
       }
     ]
   }

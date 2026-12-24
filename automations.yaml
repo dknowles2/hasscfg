@@ -1648,3 +1648,55 @@
         target:
           entity_id: button.mud_room_kiosk_go_to_dashboard
   mode: queued
+- id: chime_night_day_volume
+  alias: 'Chime: Night and Day Volume'
+  description: Lowers the door/window chime at night and raises it in the morning.
+    Set the times and levels with the Chime Night Start, Chime Morning Start, Chime
+    Night Volume and Chime Day Volume helpers. If Home Assistant or the chime was
+    offline at a changeover, it catches up when they return. Otherwise volume changes
+    made by hand last until the next changeover.
+  triggers:
+  - trigger: time
+    at:
+    - input_datetime.chime_night_start
+    - input_datetime.chime_morning_start
+  - trigger: homeassistant
+    event: start
+  - trigger: state
+    entity_id: number.mud_room_door_window_chime_chime_volume
+    from: unavailable
+  conditions:
+  - condition: template
+    value_template: '{{ has_value(''number.mud_room_door_window_chime_chime_volume'')
+      }}'
+  - condition: template
+    value_template: '{% set d = timedelta(days=1) %}
+
+      {% set night = today_at(states(''input_datetime.chime_night_start'')) %}
+
+      {% set morning = today_at(states(''input_datetime.chime_morning_start'')) %}
+
+      {% set changeover = [night, morning, night - d, morning - d] | select(''le'',
+      now()) | max %}
+
+      {% set last = this.attributes.last_triggered %}
+
+      {{ last is none or last < changeover }}'
+  actions:
+  - action: number.set_value
+    target:
+      entity_id: number.mud_room_door_window_chime_chime_volume
+    data:
+      value: '{% set d = timedelta(days=1) %}
+
+        {% set night = today_at(states(''input_datetime.chime_night_start'')) %}
+
+        {% set morning = today_at(states(''input_datetime.chime_morning_start''))
+        %}
+
+        {% set changeover = [night, morning, night - d, morning - d] | select(''le'',
+        now()) | max %}
+
+        {{ states(''input_number.chime_night_volume'' if changeover in [night, night
+        - d] else ''input_number.chime_day_volume'') | int }}'
+  mode: single

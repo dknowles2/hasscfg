@@ -45,6 +45,60 @@ template:
         unit_of_measurement: "°F"
         state: "{{ [states('sensor.thermopro_black_probe_internal_tip_temperature'), states('sensor.thermopro_black_probe_internal_center_temperature'), states('sensor.thermopro_black_probe_internal_end_temperature')] | select('is_number') | map('float') | min }}"
         availability: "{{ [states('sensor.thermopro_black_probe_internal_tip_temperature'), states('sensor.thermopro_black_probe_internal_center_temperature'), states('sensor.thermopro_black_probe_internal_end_temperature')] | select('is_number') | list | count > 0 }}"
+  # The indoor holiday lights and downstairs lights schedules, except that a
+  # holiday uses Saturday's hours. Schedule helpers only know the day of the
+  # week, so this reads their blocks every minute; edit the times in the
+  # helpers. Holidays are the Workday sensor's US federal ones plus Christmas
+  # Eve, which is not a federal holiday. Add other days to extra_holidays (MM-DD).
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: state
+        entity_id: binary_sensor.workday_sensor_us
+    actions:
+      - action: schedule.get_schedule
+        target:
+          entity_id:
+            - schedule.indoor_holiday_lights
+            - schedule.downstairs_lights
+        response_variable: blocks
+      - variables:
+          extra_holidays: ["12-24"]
+          day: >-
+            {% set weekday = now().weekday() %}
+            {% set holiday = is_state('binary_sensor.workday_sensor_us', 'off')
+               or now().strftime('%m-%d') in extra_holidays %}
+            {{ 'saturday' if weekday < 5 and holiday else
+               ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][weekday] }}
+    binary_sensor:
+      - name: Indoor Holiday Lights Scheduled
+        unique_id: indoor_holiday_lights_scheduled
+        icon: mdi:calendar-clock
+        state: >-
+          {% set now_time = now().strftime('%H:%M:%S') %}
+          {% set ns = namespace(on=false) %}
+          {% for block in blocks['schedule.indoor_holiday_lights'][day] %}
+            {% if block['from'] | string <= now_time < block['to'] | string %}
+              {% set ns.on = true %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.on }}
+      - name: Downstairs Lights Scheduled
+        unique_id: downstairs_lights_scheduled
+        icon: mdi:calendar-clock
+        state: >-
+          {% set now_time = now().strftime('%H:%M:%S') %}
+          {% set ns = namespace(on=false) %}
+          {% for block in blocks['schedule.downstairs_lights'][day] %}
+            {% if block['from'] | string <= now_time < block['to'] | string %}
+              {% set ns.on = true %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.on }}
 
 input_select:
   # Both ThermoPro probes expose the same four temperature sensors.

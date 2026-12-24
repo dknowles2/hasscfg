@@ -43,15 +43,18 @@
   description: ''
   triggers:
   - entity_id:
-    - schedule.indoor_holiday_lights
+    - binary_sensor.indoor_holiday_lights_scheduled
     trigger: state
+    to:
+    - 'on'
+    - 'off'
   - event: start
     trigger: homeassistant
   conditions: []
   actions:
   - if:
     - condition: state
-      entity_id: schedule.indoor_holiday_lights
+      entity_id: binary_sensor.indoor_holiday_lights_scheduled
       state: 'on'
     then:
     - data: {}
@@ -136,14 +139,17 @@
   triggers:
   - trigger: state
     entity_id:
-    - schedule.downstairs_lights
+    - binary_sensor.downstairs_lights_scheduled
+    to:
+    - 'on'
+    - 'off'
   - trigger: homeassistant
     event: start
   conditions: []
   actions:
   - if:
     - condition: state
-      entity_id: schedule.downstairs_lights
+      entity_id: binary_sensor.downstairs_lights_scheduled
       state:
       - 'on'
     then:
@@ -301,7 +307,7 @@
       minutes: 2
     id: dark
   - trigger: state
-    entity_id: schedule.downstairs_lights
+    entity_id: binary_sensor.downstairs_lights_scheduled
     to: 'off'
     id: recheck
   - trigger: numeric_state
@@ -319,7 +325,7 @@
     below: 1
     id: bright
   - trigger: state
-    entity_id: schedule.downstairs_lights
+    entity_id: binary_sensor.downstairs_lights_scheduled
     to: 'on'
     id: handover
   conditions: []
@@ -342,7 +348,7 @@
         - dark
         - recheck
       - condition: state
-        entity_id: schedule.downstairs_lights
+        entity_id: binary_sensor.downstairs_lights_scheduled
         state: 'off'
       - condition: state
         entity_id: sun.sun
@@ -386,7 +392,7 @@
       - condition: trigger
         id: bright
       - condition: state
-        entity_id: schedule.downstairs_lights
+        entity_id: binary_sensor.downstairs_lights_scheduled
         state: 'off'
       - condition: template
         value_template: '{{ owned | count > 0 }}'
@@ -471,7 +477,7 @@
     id: clear
   conditions:
   - condition: state
-    entity_id: schedule.downstairs_lights
+    entity_id: binary_sensor.downstairs_lights_scheduled
     state: 'off'
   - condition: state
     entity_id: sun.sun

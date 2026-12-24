@@ -43,3 +43,5 @@ __pycache__/
 *.bak*
 .ha_mcp/
 backups_njtransit/
+scans/
+probe_ability_exports/

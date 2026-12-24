@@ -40,4 +40,4 @@ zigbee2mqtt/migration*
 go2rtc-*
 espresense
 __pycache__/
-*.bak
+*.bak*

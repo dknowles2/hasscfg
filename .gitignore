@@ -41,3 +41,5 @@ go2rtc-*
 espresense
 __pycache__/
 *.bak*
+.ha_mcp/
+backups_njtransit/

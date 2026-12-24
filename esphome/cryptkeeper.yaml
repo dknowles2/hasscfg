@@ -14,7 +14,7 @@ logger:
 
 api:
   encryption:
-    key: "MQJYxFe+bxmCjJlPB1fjmgMUby68HeGGvwDJ50U4aFQ="
+    key: !secret cryptkeeper_api_key
   reboot_timeout: 0s   # Don't reboot if Home Assistant is unreachable
 
 ota:
@@ -25,7 +25,7 @@ wifi:
   password: !secret wifi_password
   ap:
     ssid: Cryptkeeper Fallback Hotspot
-    password: "s0FlttqZsTA2"
+    password: !secret cryptkeeper_ap_password
 
 captive_portal:
 

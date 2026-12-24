@@ -14,11 +14,11 @@ logger:
 # Enable Home Assistant API
 api:
   encryption:
-    key: "oPzESVukNnHq8CFgr3b2BgUVYEJPIf3hozBtY2fw0iA="
+    key: !secret mud_room_esphome_api_key
 
 ota:
   - platform: esphome
-    password: "8d7ec2c7e752051b9307a9d4dc889d39"
+    password: !secret mud_room_esphome_ota_password
 
 wifi:
   ssid: !secret wifi_ssid
@@ -27,7 +27,7 @@ wifi:
   # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
     ssid: "Mud-Room-Esphome"
-    password: "esphome1"
+    password: !secret mud_room_esphome_ap_password
 
 captive_portal:
 

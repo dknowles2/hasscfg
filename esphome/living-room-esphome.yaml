@@ -14,11 +14,11 @@ logger:
 # Enable Home Assistant API
 api:
   encryption:
-    key: "YF0Q9A64LnDuYBXcpXT+MIK8yffk86G8BmfFrxQlRlU="
+    key: !secret living_room_esphome_api_key
 
 ota:
   - platform: esphome
-    password: "9f585a4afe4ffc8739bc18862f6e44f5"
+    password: !secret living_room_esphome_ota_password
 
 wifi:
   ssid: !secret wifi_ssid
@@ -27,7 +27,7 @@ wifi:
   # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
     ssid: "Living-Room Fallback Hotspot"
-    password: "esphome1"
+    password: !secret living_room_esphome_ap_password
 
 captive_portal:
     

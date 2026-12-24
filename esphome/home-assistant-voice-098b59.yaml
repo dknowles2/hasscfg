@@ -9,7 +9,7 @@ esphome:
   friendly_name: ${friendly_name}
 api:
   encryption:
-    key: 1NXpC61/Nhv+E2mYokMg0VWdkDa1byXtasUs61F6g60=
+    key: !secret home_assistant_voice_098b59_api_key
 
 
 wifi:

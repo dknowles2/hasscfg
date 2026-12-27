@@ -144,6 +144,7 @@
     - 'off'
   - trigger: homeassistant
     event: start
+    id: startup
   conditions: []
   actions:
   - if:
@@ -165,6 +166,14 @@
         lights:
         - light.downstairs_all_lamps
     else:
+    - alias: After a restart, leave lights the dark-afternoon automation turned on
+      if:
+      - condition: trigger
+        id: startup
+      - condition: template
+        value_template: '{{ states(''input_text.downstairs_dark_afternoon_lights'').startswith(''["'') }}'
+      then:
+      - stop: Lights - Downstairs Brightness is managing these lights
     - alias: Hold off while the living room is occupied
       if:
       - condition: state

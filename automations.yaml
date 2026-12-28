@@ -189,6 +189,31 @@
         timeout:
           hours: 4
         continue_on_timeout: true
+    - alias: Still dark out, so hand the lights to the dark-afternoon automation
+      if:
+      - condition: state
+        entity_id: sun.sun
+        state: above_horizon
+      - condition: numeric_state
+        entity_id: zone.home
+        above: 0
+      - condition: numeric_state
+        entity_id: sensor.front_porch_sensor_illuminance
+        below: 2000
+      then:
+      - alias: Let Lights - Downstairs Brightness finish its own update first
+        delay:
+          seconds: 5
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.downstairs_dark_afternoon_lights
+        data:
+          value: '{% set v = states(''input_text.downstairs_dark_afternoon_lights'')
+            %} {% set owned = (v | from_json) if v.startswith(''['') else [] %} {{
+            (owned + (expand(''light.downstairs_all_lamps'', ''light.downstairs_all_sconces'')
+            | selectattr(''state'', ''eq'', ''on'') | map(attribute=''entity_id'')
+            | list)) | unique | list | to_json }}'
+      - stop: Lights - Downstairs Brightness is managing these lights
     - action: light.turn_off
       metadata: {}
       data: {}

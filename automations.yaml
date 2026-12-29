@@ -52,8 +52,8 @@
   conditions: []
   actions:
   - alias: Give the schedule sensor time to load after a restart
-    wait_template: '{{ states(''binary_sensor.indoor_holiday_lights_scheduled'') in [''on'', ''off'']
-      }}'
+    wait_template: '{{ states(''binary_sensor.indoor_holiday_lights_scheduled'') in
+      [''on'', ''off''] }}'
     timeout: 00:10:00
     continue_on_timeout: false
   - if:
@@ -105,7 +105,8 @@
   description: ''
   triggers:
   - entity_id:
-    - binary_sensor.utility_closet_moisture
+    - binary_sensor.utility_closet_leak_sensor_433mhz_moisture
+    - binary_sensor.utility_closet_leak_sensor_zigbee
     - binary_sensor.sump_pump_moisture
     - binary_sensor.guest_bathroom_sink_moisture
     - binary_sensor.jacob_s_sink_moisture
@@ -156,8 +157,8 @@
   conditions: []
   actions:
   - alias: Give the schedule sensor time to load after a restart
-    wait_template: '{{ states(''binary_sensor.downstairs_lights_scheduled'') in [''on'', ''off'']
-      }}'
+    wait_template: '{{ states(''binary_sensor.downstairs_lights_scheduled'') in [''on'',
+      ''off''] }}'
     timeout: 00:10:00
     continue_on_timeout: false
   - if:
@@ -184,7 +185,8 @@
       - condition: trigger
         id: startup
       - condition: template
-        value_template: '{{ states(''input_text.downstairs_dark_afternoon_lights'').startswith(''["'') }}'
+        value_template: '{{ states(''input_text.downstairs_dark_afternoon_lights'').startswith(''["'')
+          }}'
       then:
       - stop: Lights - Downstairs Brightness is managing these lights
     - alias: Hold off while the living room is occupied
@@ -1501,33 +1503,6 @@
       chore_lists:
       - todo.the_knowles_jacob_chores
       chore_event: event.kitchen_the_knowles_chore_completed
-- id: '1789840298773'
-  alias: Dog Bowl out of water
-  description: ''
-  triggers:
-  - trigger: moisture.cleared
-    target:
-      device_id: 00dfda591a035361cb0a050f418b9fff
-    options:
-      behavior: first
-      for: 00:00:00
-  conditions: []
-  actions:
-  - action: notify.mobile_app_davids_iphone_17_pro
-    metadata: {}
-    data:
-      data:
-        notification_icon: mdi:dog
-      title: Zapp's water bowl is empty
-      message: Zapp is probably thirsty.
-  - action: notify.mobile_app_sarah_s_iphone
-    metadata: {}
-    data:
-      data:
-        notification_icon: mdi:dog
-      title: Zapp's water bowl is empty
-      message: Zapp is probably thirsty.
-  mode: single
 - id: '1797181942'
   alias: Spotted Begonia needs water
   description: Notify Sarah when the Spotted Begonia soil moisture drops below its

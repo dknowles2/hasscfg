@@ -316,6 +316,12 @@ triggers:
 - trigger: time_pattern
   id: refresh
   minutes: /5
+- trigger: state
+  id: refresh
+  entity_id: !input commute_day
+  to:
+  - 'on'
+  - 'off'
 - trigger: event
   id: boarded
   event_type: mobile_app_notification_action

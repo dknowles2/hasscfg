@@ -8,7 +8,6 @@ automation: !include automations.yaml
 script: !include scripts.yaml
 sensor: !include sensors.yaml
 rest_command: !include rest_command.yaml
-yahoofinance: !include yahoofinance.yaml
 device_tracker:
   - platform: bluetooth_le_tracker
     track_new_devices: false

@@ -231,7 +231,10 @@
     cannot collide with the off-edge: the earliest sunrise here is 05:24, which puts
     sunrise+30 no earlier than 05:54. The restart trigger re-derives the right state
     from the sun and the calendar, so a reboot inside a window does not strand the
-    lights.'
+    lights. The same resync runs a minute after the porch wall switch comes back from
+    unavailable, because the porch bulbs turn themselves on after a power outage.
+    It watches the switch, not the bulbs, so flipping the switch by hand does not
+    trigger it.'
   triggers:
   - trigger: sun
     event: sunrise
@@ -256,6 +259,14 @@
     id: off_late_night
   - trigger: homeassistant
     event: start
+    id: resync
+  - trigger: state
+    entity_id: switch.front_porch_lights
+    from: unavailable
+    to:
+    - 'on'
+    - 'off'
+    for: 00:01:00
     id: resync
   conditions: []
   actions:

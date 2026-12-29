@@ -122,38 +122,6 @@
               "type": "grid",
               "cards": [
                 {
-                  "type": "picture",
-                  "image_entity": "image.front_porch_camera_person"
-                }
-              ],
-              "visibility": [
-                {
-                  "condition": "numeric_state",
-                  "above": 0,
-                  "entity": "sensor.front_porch_zone_person_occupancy_last_1_min"
-                }
-              ]
-            },
-            {
-              "type": "grid",
-              "visibility": [
-                {
-                  "condition": "numeric_state",
-                  "above": 0,
-                  "entity": "sensor.driveway_zone_person_occupancy_last_1_min"
-                }
-              ],
-              "cards": [
-                {
-                  "type": "picture",
-                  "image_entity": "image.front_yard_driveway_camera_person"
-                }
-              ]
-            },
-            {
-              "type": "grid",
-              "cards": [
-                {
                   "type": "custom:clock-weather-card",
                   "entity": "weather.forecast_home",
                   "animated_icon": false,

@@ -90,7 +90,3 @@ zha:
       extra_providers:
         - type: z2m
           manufacturer_ids: [0x1407]
-
-
-
-zha_toolkit:

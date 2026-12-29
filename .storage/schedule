@@ -443,6 +443,128 @@
         ],
         "name": "Outdoor Lights",
         "icon": "mdi:forest"
+      },
+      {
+        "id": "downstairs_lights_days_off",
+        "name": "Downstairs Lights Days Off",
+        "icon": "mdi:calendar-clock",
+        "monday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ],
+        "tuesday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ],
+        "wednesday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ],
+        "thursday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ],
+        "friday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ],
+        "saturday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ],
+        "sunday": [
+          {
+            "from": "08:00:00",
+            "to": "10:00:00"
+          },
+          {
+            "from": "15:30:00",
+            "to": "23:00:00"
+          }
+        ]
+      },
+      {
+        "id": "indoor_holiday_lights_days_off",
+        "name": "Indoor Holiday Lights Days Off",
+        "icon": "mdi:calendar-clock",
+        "monday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ],
+        "tuesday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ],
+        "wednesday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ],
+        "thursday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ],
+        "friday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ],
+        "saturday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ],
+        "sunday": [
+          {
+            "from": "07:00:00",
+            "to": "23:00:00"
+          }
+        ]
       }
     ]
   }
